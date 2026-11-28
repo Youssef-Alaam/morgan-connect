@@ -7,6 +7,7 @@ export interface OptionalImport {
   pkg: string;
 }
 export function importedPackages(source: string): string[];
+export function isSourceFile(name: string): boolean;
 export function isAdapterPath(name: string): boolean;
 export function checkOptionalImports(
   files: SourceFile[],

@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 const SRC_DIR = 'src';
+const SOURCE_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const ADAPTER_DIRS = ['src/engines/optional/'];
 
 const SPECIFIER = [
@@ -28,6 +29,10 @@ export function importedPackages(source) {
   return found.sort((a, b) => a.at - b.at).map((entry) => entry.pkg);
 }
 
+export function isSourceFile(name) {
+  return SOURCE_EXT.test(name);
+}
+
 export function isAdapterPath(name) {
   return ADAPTER_DIRS.some((dir) => name.startsWith(dir));
 }
@@ -48,7 +53,7 @@ export function checkOptionalImports(files, optionalNames) {
 function readSources(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.ts'))
+    .filter(isSourceFile)
     .map((name) => ({
       name: join(dir, name).split(sep).join('/'),
       source: readFileSync(join(dir, name), 'utf8'),

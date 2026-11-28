@@ -3,6 +3,7 @@ import {
   checkOptionalImports,
   importedPackages,
   isAdapterPath,
+  isSourceFile,
 } from '../../scripts/check-optional-imports.mjs';
 
 describe('importedPackages', () => {
@@ -56,5 +57,17 @@ describe('checkOptionalImports', () => {
       { name: 'src/engines/optional/claude/run.ts', source: `import { q } from '@closed/sdk';` },
     ];
     expect(checkOptionalImports(files, optional)).toEqual([]);
+  });
+});
+
+describe('isSourceFile', () => {
+  it.each(['a.ts', 'a.tsx', 'a.mts', 'a.cts', 'a.js', 'a.mjs', 'a.cjs', 'a.jsx'])(
+    'scans %s',
+    (n) => {
+      expect(isSourceFile(n)).toBe(true);
+    },
+  );
+  it.each(['a.json', 'a.md', 'a.d.ts.map'])('skips %s', (n) => {
+    expect(isSourceFile(n)).toBe(false);
   });
 });
