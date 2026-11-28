@@ -11,7 +11,7 @@ import { wrapUntrusted, type SystemPrompt, type Untrusted } from '../safety/inde
 import type { Gate } from './gate.js';
 import type { Caller } from './recorder.js';
 
-const SAFETY_ROUTE = 'anthropic';
+export const SAFETY_ROUTE = 'anthropic';
 
 export interface SafetyAsk {
   caller: Caller;

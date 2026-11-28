@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { sql } from 'kysely';
-import { start } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import { createTelegramAdapter } from '../../src/channels/index.js';
 import { createDb, migrateToLatest } from '../../src/data/index.js';
 import { createLogger } from '../../src/ops/index.js';

@@ -2,7 +2,8 @@
 // (A13: an install with only Pi must work). It boots the real stack with ENGINE=pi on the
 // scripted fake engine and answers one message.
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { start, type Running } from '../../src/boot.js';
+import type { Running } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import { ScriptedEngine } from '../helpers/fake-engine.js';
 import { roleUrls, startPostgres, type TestPostgres } from '../helpers/postgres.js';
 import { readEvents } from '../helpers/sse.js';

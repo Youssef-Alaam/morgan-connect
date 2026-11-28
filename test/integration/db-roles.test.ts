@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { start } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import {
   appendAudit,
   claimTurn,

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { start, type Running } from '../../src/boot.js';
+import type { Running } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import { roleUrls, startPostgres, type TestPostgres } from '../helpers/postgres.js';
 import { readEvents } from '../helpers/sse.js';
 import { seedWebSession } from '../helpers/web-session.js';
