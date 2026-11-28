@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import type { Db, UsageStatus } from './db.js';
+import type { Db, UsagePurpose, UsageStatus } from './db.js';
 import { type Owner, withOwner } from './tenancy.js';
 
 export interface UsageEntry extends Owner {
@@ -12,6 +12,8 @@ export interface UsageEntry extends Owner {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   costUsd: number;
+  /** Default `answer`. A `safety` row is never counted in the person's totals or budget. */
+  purpose?: UsagePurpose;
 }
 
 /** Add one ledger row. A call that failed is recorded too, with what was billed. */
@@ -26,6 +28,7 @@ export async function recordUsage(db: Db, entry: UsageEntry): Promise<void> {
         chat_id: entry.chatId,
         model: entry.model,
         status: entry.status,
+        purpose: entry.purpose ?? 'answer',
         input_tokens: entry.inputTokens,
         output_tokens: entry.outputTokens,
         cache_read_tokens: entry.cacheReadTokens,
@@ -82,7 +85,7 @@ async function totalsRow(
         (month + interval '1 month') at time zone ${timezone} as month_end
       from local
     ),
-    today as (select * from usage_ledger, bounds where user_id = ${userId} and created_at >= day_start and created_at < day_end)
+    today as (select * from usage_ledger, bounds where user_id = ${userId} and purpose = 'answer' and created_at >= day_start and created_at < day_end)
     select
       (select count(*) from today)::float8 as day_calls,
       (select coalesce(sum(input_tokens), 0) from today)::float8 as day_in,
@@ -93,7 +96,9 @@ async function totalsRow(
       coalesce(sum(output_tokens), 0)::float8 as month_out,
       coalesce(sum(cost_usd), 0)::text as month_cost
     from usage_ledger, bounds
-    where user_id = ${userId} and created_at >= month_start and created_at < month_end`.execute(db);
+    where user_id = ${userId} and purpose = 'answer' and created_at >= month_start and created_at < month_end`.execute(
+    db,
+  );
   return rows[0];
 }
 
