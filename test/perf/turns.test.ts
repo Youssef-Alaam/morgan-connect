@@ -14,6 +14,7 @@ import { FakeChannel } from '../helpers/fake-channel.js';
 import { ScriptedEngine } from '../helpers/fake-engine.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { roleUrls, startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 /** STANDARDS section 8: the median overhead of a plain turn, and the time to the first sign of life. */
 const MEDIAN_BUDGET_MS = 300;
@@ -85,6 +86,7 @@ it('adds at most 300 ms at the median to a plain turn, and shows life within 1 s
       db,
       engine,
       logger,
+      gate: noToolsGate,
       model: 'fake',
       timezone: 'UTC',
       retryDelayMs: 0,

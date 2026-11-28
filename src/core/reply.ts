@@ -47,7 +47,7 @@ export interface ReplyDeps {
   /** Instruction text: a trusted literal only. */
   system?: SystemPrompt;
   /** The tools the model may call, each behind the policy gate. */
-  gate?: Gate;
+  gate: Gate;
   /** Spend limits (M2-10a). Unset: none checked. Checked in core once per turn, not in the policy gate (tools only); compaction is not checked. */
   budget?: BudgetSettings;
   /** Which configured route answers (M2-15e). When the admin switches it off, a turn is refused before any model call. Unset: never checked. */
@@ -115,11 +115,7 @@ function keepTyping(deps: ReplyDeps, turn: Turn, sender: ChannelSender): () => v
   };
 }
 
-function gateOptions(
-  gate: Gate | undefined,
-  caller: Caller,
-): Partial<Parameters<Engine['open']>[0]> {
-  if (gate === undefined) return {};
+function gateOptions(gate: Gate, caller: Caller): Partial<Parameters<Engine['open']>[0]> {
   return { tools: gate.toolsFor(caller), unknownTool: gate.unknownTool(caller) };
 }
 
@@ -352,7 +348,7 @@ export function createReplier(deps: ReplyDeps): Replier {
       deps.logger.warn({ turnId: turn.id, kind }, 'model reply failed');
       return signal?.aborted === true ? STOPPED_REPLY : FAILURE_REPLY;
     } finally {
-      deps.gate?.takeSwitchedOff(turn.id);
+      deps.gate.takeSwitchedOff(turn.id);
       stopTyping();
     }
   };

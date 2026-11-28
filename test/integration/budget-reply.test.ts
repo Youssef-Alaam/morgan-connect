@@ -16,6 +16,7 @@ import { ScriptedEngine } from '../helpers/fake-engine.js';
 import { FakeChannel } from '../helpers/fake-channel.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -57,6 +58,7 @@ const replier = (engine: ScriptedEngine, budget: ReplyDeps['budget']) =>
     db,
     engine,
     logger: createLogger('silent'),
+    gate: noToolsGate,
     model: 'm',
     timezone: 'UTC',
     retryDelayMs: 0,
@@ -127,6 +129,7 @@ it('still refuses when the audit row cannot be written', async () => {
     db,
     engine,
     logger: createLogger('trace', sink),
+    gate: noToolsGate,
     model: 'm',
     timezone: 'UTC',
     retryDelayMs: 0,

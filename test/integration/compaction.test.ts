@@ -15,6 +15,7 @@ import { FakeChannel } from '../helpers/fake-channel.js';
 import { ScriptedEngine, type Step } from '../helpers/fake-engine.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -57,6 +58,7 @@ const replierFor = (
     db,
     engine,
     logger: createLogger('silent'),
+    gate: noToolsGate,
     model: 'test',
     timezone: 'UTC',
     retryDelayMs: 0,

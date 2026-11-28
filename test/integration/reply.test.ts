@@ -30,6 +30,7 @@ import { ScriptedEngine, type Step } from '../helpers/fake-engine.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
 import type { Untrusted } from '../../src/safety/index.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -68,7 +69,7 @@ const replierFor = (
 ): { reply: Replier; engine: ScriptedEngine } => {
   const engine = new ScriptedEngine(script);
   const logger = createLogger('silent');
-  const timing = { retryDelayMs, typingIntervalMs: 5, turnTimeoutMs: 5000 };
+  const timing = { retryDelayMs, typingIntervalMs: 5, turnTimeoutMs: 5000, gate: noToolsGate };
   return {
     engine,
     reply: createReplier({

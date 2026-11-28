@@ -20,6 +20,7 @@ import {
 import { FakeChannel } from '../helpers/fake-channel.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -110,6 +111,7 @@ const replierWith = (engine: Engine, turnTimeoutMs = 5000) =>
     db,
     engine,
     logger: createLogger('silent'),
+    gate: noToolsGate,
     model: 'claude-sonnet-5-5',
     timezone: 'UTC',
     retryDelayMs: 0,
