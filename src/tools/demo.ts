@@ -14,6 +14,8 @@ export function createDemoGatedTool(): ToolDefinition {
     },
     actionType: 'overwrite',
     changesState: true,
+    target: () => 'demo.gated',
+    mustNameTarget: false,
     run: (args) => {
       const note = typeof args['note'] === 'string' ? args['note'].slice(0, 200) : '(no note)';
       return Promise.resolve(untrusted(`demo.gated ran with the note: ${note}`));

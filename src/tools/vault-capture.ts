@@ -29,6 +29,8 @@ export function createVaultCaptureTool(vault: Vault): ToolDefinition {
     },
     actionType: 'overwrite',
     changesState: true,
+    target: (args) => (typeof args['path'] === 'string' ? args['path'] : undefined),
+    mustNameTarget: false,
     run: async (args) => {
       const { path, text } = args;
       if (typeof path !== 'string' || typeof text !== 'string' || text.trim() === '') {
