@@ -175,3 +175,8 @@ it('takes a plain USD amount as the install default limit and rejects anything e
     );
   }
 });
+
+it('reads SAFETY_MODEL, which stays optional here because setup (boot) is what requires it', () => {
+  expect(loadConfig({ DATABASE_URL: URL }).SAFETY_MODEL).toBeUndefined();
+  expect(loadConfig({ DATABASE_URL: URL, SAFETY_MODEL: 'm' }).SAFETY_MODEL).toBe('m');
+});

@@ -1,4 +1,4 @@
-import { start } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import { createDb, migrateToLatest } from '../../src/data/index.js';
 import { createPasswordHasher } from '../../src/identity/password.js';
 import { linkChats } from '../helpers/link-chats.js';

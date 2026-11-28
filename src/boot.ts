@@ -1,7 +1,8 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { serve } from '@hono/node-server';
 import { approvalsFor } from './boot-approvals.js';
+import { safetyFor, safetyModelOf } from './boot-safety.js';
+import { closeServer, listen } from './boot-server.js';
 import { type ChannelAdapter, createTelegramAdapter, createWebChannel } from './channels/index.js';
 import {
   assertFitsJobExpiry,
@@ -38,6 +39,7 @@ import {
   type Approvals,
   type Engine,
   type KeySource,
+  type Safety,
   type Topups,
   type VaultOptions,
 } from './policy/index.js';
@@ -54,6 +56,8 @@ const KEY_SOURCE: KeySource = 'admin';
 
 export interface Running {
   port: number;
+  /** The safety model (M3-3a); the trust check (M3-4a) is its first caller. */
+  safety: Safety;
   stop: () => Promise<void>;
 }
 
@@ -264,18 +268,6 @@ async function openDatabase(config: Config, logger: Logger): Promise<Db> {
   return app;
 }
 
-/** Serve the app; resolves once the port is open. */
-function listen(
-  app: ReturnType<typeof createApp>,
-  port: number,
-): Promise<ReturnType<typeof serve>> {
-  return new Promise((resolve) => {
-    const server = serve({ fetch: app.fetch, port }, () => {
-      resolve(server);
-    });
-  });
-}
-
 /** The optional sign-in features the config switches on (second-factor key, passkeys), and the budget figures the admin page shows. */
 function signInSettings(
   config: Config,
@@ -293,16 +285,18 @@ function signInSettings(
   };
 }
 
-/** Load config, migrate the database, then serve HTTP. Tests may pass their own engine. */
+/** Load config, migrate the database, then serve HTTP. Tests may pass their own engines. */
 export async function start(
   env: Record<string, string | undefined>,
-  options: { engine?: Engine } = {},
+  options: { engine?: Engine; safetyEngine?: Engine } = {},
 ): Promise<Running> {
   const config = loadConfig(env);
   // An incomplete terms policy file stops the boot: no model route may run without it (ADR-0004).
   loadRoutePolicy(DEFAULT_ROUTES_FILE);
+  const model = safetyModelOf(config, options.safetyEngine);
   const logger = createLogger(config.LOG_LEVEL);
   const db = await openDatabase(config, logger);
+  const safety = safetyFor(config, { model, injected: options.safetyEngine, db, logger });
   let listening = config.PORT;
   const announce = async (): Promise<void> => {
     await announceAdminLink(
@@ -333,14 +327,10 @@ export async function start(
   await announce();
   return {
     port,
+    safety,
     stop: async () => {
       await chat.stop();
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => {
-          if (error === undefined) resolve();
-          else reject(error);
-        });
-      });
+      await closeServer(server);
       await db.destroy();
     },
   };

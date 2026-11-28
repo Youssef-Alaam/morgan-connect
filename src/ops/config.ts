@@ -36,6 +36,8 @@ const schema = z
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     // The Claude model that answers. Any id in Pi's Anthropic catalog.
     ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+    // The Anthropic model that checks actions before they run (the safety model). Required at setup; runs on ANTHROPIC_API_KEY.
+    SAFETY_MODEL: z.string().min(1).optional(),
     // Which engine answers: Pi with an Anthropic key (default), or an engine you host yourself over HTTP.
     ENGINE: z.enum(['pi', 'http']).default('pi'),
     // Where the HTTP engine listens. It receives ENGINE_TOKEN, so it must be https unless it is this machine.

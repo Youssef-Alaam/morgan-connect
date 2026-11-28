@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { start } from '../../src/boot.js';
+import { startWithSafety as start } from '../helpers/boot.js';
 import { createDb, migrateToLatest, type Db } from '../../src/data/index.js';
 import { ScriptedEngine } from '../helpers/fake-engine.js';
 import { startFakeTelegram } from '../helpers/fake-telegram.js';
