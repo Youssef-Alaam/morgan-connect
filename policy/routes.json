@@ -6,6 +6,13 @@
       "verdict": "allowed",
       "source": "https://www.anthropic.com/legal/commercial-terms",
       "verified": "2026-11-24"
+    },
+    {
+      "id": "http",
+      "label": "Your own engine",
+      "verdict": "allowed",
+      "source": "https://github.com/Youssef-Alaam/morgan-connect/blob/main/docs/adr/0004-terms-rule-and-policy-file.md",
+      "verified": "2026-11-28"
     }
   ]
 }

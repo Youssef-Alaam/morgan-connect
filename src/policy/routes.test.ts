@@ -45,9 +45,22 @@ describe('the shipped policy file', () => {
     const policy = loadRoutePolicy(DEFAULT_ROUTES_FILE);
     expect(policy.routes.map((route) => [route.id, route.verdict])).toEqual([
       ['anthropic', 'allowed'],
+      ['http', 'allowed'],
     ]);
     expect(findRoute(policy, 'anthropic')?.source).toMatch(/^https:\/\//);
     expect(findRoute(policy, 'anthropic')?.verified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('the shipped policy file against the real clock', () => {
+  it('has at least 14 days left on every row, so a re-verification is never a surprise', () => {
+    const now = new Date();
+    for (const route of loadRoutePolicy(DEFAULT_ROUTES_FILE).routes) {
+      const soon = new Date(now.getTime() + 14 * 86_400_000);
+      expect(routeAllowed(route, soon), `${route.id}: re-verify before it expires`).toEqual({
+        ok: true,
+      });
+    }
   });
 });
 
