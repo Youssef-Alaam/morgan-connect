@@ -4,6 +4,7 @@ import type { Gate } from '../../src/policy/index.js';
 export const noToolsGate: Gate = {
   toolsFor: () => [],
   takeSwitchedOff: () => false,
+  // Always allows: this stub must never stand in for the real gate in a test of the checks themselves.
   refuseModelCall: () => Promise.resolve(undefined),
   unknownTool: () => () => Promise.resolve('There is no such tool.'),
 };
