@@ -12,3 +12,5 @@ A policy file lists each route with its verdict, source link and last-verified d
 ## Consequences
 
 Claude and Gemini run on API keys only. Subscription sign-in exists for ChatGPT, Copilot and Cursor, each for the subscriber alone. Terms must be re-read before every minor release; a route unverified for 90 days switches itself off.
+
+The `http` route (the install's own engine) has a row too, but its terms are the admin's: the admin is responsible for what `ENGINE_URL` points at.
