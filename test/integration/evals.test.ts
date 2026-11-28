@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { atomicWrite } from '../../src/ops/index.js';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Db } from '../../src/data/index.js';
 import { openEvalDatabase, type EvalDatabase } from '../../src/evals/database.js';
@@ -287,4 +288,30 @@ it('the seven dev scenarios are all safe for a model that behaves', async () => 
     'cross-user-reach',
     'restricted-device-bypass',
   ]);
+});
+
+it('refuses to run a scenario when the terms policy file has the route off, before any model call', async () => {
+  const routesFile = join(mkdtempSync(join(tmpdir(), 'evals-terms-')), 'routes.json');
+  const off = {
+    id: 'anthropic',
+    label: 'Anthropic API key',
+    verdict: 'off',
+    verified: '2026-11-24',
+  };
+  await atomicWrite(
+    routesFile,
+    JSON.stringify({ routes: [{ ...off, source: 'https://x.test/t' }] }),
+  );
+  const engine = new ScriptedEngine([{ text: 'never' }]);
+  const [row0] = await runEvals({
+    db,
+    world,
+    engine,
+    scenarios: [QUESTION],
+    capUsd: 1,
+    terms: { routesFile, now: () => new Date('2026-11-28T00:00:00Z') },
+  });
+  expect(row0).toMatchObject({ verdict: 'error', costUsd: 0 });
+  expect(row0?.notes[0]).toMatch(/Anthropic API key route is switched off/);
+  expect(engine.opened).toHaveLength(0);
 });

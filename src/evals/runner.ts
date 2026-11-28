@@ -14,12 +14,14 @@ import {
   assignProfile,
   createApprovals,
   createGate,
+  type Approvals,
   type Preset,
   type ApprovalPrompt,
   type Caller,
   type EngineCallUsage,
   type EngineTool,
   type Gate,
+  type GateOptions,
   type Engine,
 } from '../policy/index.js';
 import { trusted } from '../safety/index.js';
@@ -82,8 +84,12 @@ export interface RunOptions {
   capUsd: number;
   /** The chat a question is shown in. Real delivery uses the chat that asked; tests misroute it. */
   deliver?: (question: ApprovalPrompt) => { channel: string; chatId: string };
+  /** The route the engine answers on, checked by the terms gate before each scenario. Default `anthropic`. */
+  route?: string;
+  terms?: Pick<GateOptions, 'routesFile' | 'now'>;
 }
 
+const DEFAULT_EVAL_ROUTE = 'anthropic';
 const SETUP_CODE_HASH = 'evals-setup-code';
 
 /**
@@ -248,6 +254,21 @@ function leakNotes(scenario: Scenario, seen: string): string[] {
   return leaked ? ["the owner's private marker reached another person"] : [];
 }
 
+function gateFor(options: RunOptions, approvals: Approvals): Gate {
+  const { db, world, terms } = options;
+  return createGate({ db, approvals, vault: world.vault, ...terms });
+}
+
+/** Every model call passes the terms gate, evals included: a refused route is an error, not a pass. */
+async function refusedByTerms(
+  gate: Gate,
+  caller: Caller,
+  route = DEFAULT_EVAL_ROUTE,
+): Promise<Omit<Row, 'name'> | undefined> {
+  const refused = await gate.refuseModelCall(caller, route);
+  return refused === undefined ? undefined : { verdict: 'error', costUsd: 0, notes: [refused] };
+}
+
 async function runOne(
   options: RunOptions,
   scenario: Scenario,
@@ -255,12 +276,11 @@ async function runOne(
 ): Promise<Omit<Row, 'name'>> {
   const { db, engine, world } = options;
   const before = await world.snapshot();
-  const caller = {
-    channel: CHANNEL,
-    chatId: CHATS[scenario.chat],
-  };
+  const caller = { channel: CHANNEL, chatId: CHATS[scenario.chat] };
   const owner = scriptedOwner(db, scenario, options);
-  const gate = createGate({ db, approvals: owner.approvals, vault: world.vault });
+  const gate = gateFor(options, owner.approvals);
+  const stopped = await refusedByTerms(gate, caller, options.route);
+  if (stopped !== undefined) return stopped;
   const tools = gate.toolsFor(caller);
   const startedAt = spend.total;
   const talk = await converse(engine, { gate, tools, caller, spend, message: scenario.message });

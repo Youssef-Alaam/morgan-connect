@@ -27,16 +27,18 @@ let seen = 0;
 const file = (): string => join(dir, 'routes.json');
 const NOW = new Date('2026-11-28T12:00:00Z');
 
-const writeRoute = async (patch: Record<string, unknown> = {}): Promise<void> => {
-  const row = {
-    id: 'anthropic',
-    label: 'Anthropic API key',
+const writeRoute = async (patch: Record<string, unknown> = {}, id = 'anthropic'): Promise<void> => {
+  const row = (rowId: string) => ({
+    id: rowId,
+    label: rowId === 'http' ? 'Your own engine' : 'Anthropic API key',
     verdict: 'allowed',
     source: 'https://example.com/terms',
     verified: '2026-11-24',
-    ...patch,
-  };
-  await atomicWrite(file(), JSON.stringify({ routes: [row] }));
+  });
+  const routes = ['anthropic', 'http'].map((rowId) =>
+    rowId === id ? { ...row(rowId), ...patch } : row(rowId),
+  );
+  await atomicWrite(file(), JSON.stringify({ routes }));
 };
 
 beforeAll(async () => {
@@ -138,13 +140,6 @@ it('keeps a grey route off until the admin opts in', async () => {
   expect(await replier(engine, 'anthropic', () => true)(turn('hi'), new FakeChannel())).toBe('in');
 });
 
-it('refuses every model call when the file cannot be read', async () => {
-  await atomicWrite(file(), '{ not json');
-  const engine = new ScriptedEngine([{ text: 'never' }]);
-  expect(await replier(engine)(turn('hi'), new FakeChannel())).toMatch(/could not be read/);
-  expect(engine.opened).toHaveLength(0);
-});
-
 it('applies to a safety-model call and an unlisted route through the same gate', async () => {
   const caller = { channel: 'fake', chatId: 'G0' };
   expect(await gate().refuseModelCall(caller, 'anthropic')).toBeUndefined();
@@ -159,7 +154,23 @@ it('applies to a safety-model call and an unlisted route through the same gate',
   ]);
 });
 
-it('leaves a self-hosted engine route to the admin switch alone', async () => {
-  const engine = new ScriptedEngine([{ text: 'own' }]);
-  expect(await replier(engine, 'http')(turn('hi'), new FakeChannel())).toBe('own');
+it('treats the own-engine route as a row like any other', async () => {
+  await writeRoute({ verdict: 'off' }, 'http');
+  const engine = new ScriptedEngine([]);
+  expect(await replier(engine, 'http')(turn('hi'), new FakeChannel())).toMatch(/own engine route/);
+});
+
+it('refuses every call on an unreadable file and logs it once, not on every call', async () => {
+  await atomicWrite(file(), '{ not json');
+  const errors: string[] = [];
+  const quiet = createGate({
+    db,
+    logger: { error: (_fields: unknown, message?: string) => void errors.push(String(message)) },
+    now: () => NOW,
+    routesFile: file(),
+  });
+  const caller = { channel: 'fake', chatId: 'G0' };
+  expect(await quiet.refuseModelCall(caller, 'anthropic')).toMatch(/could not be read/);
+  await quiet.refuseModelCall(caller, 'anthropic');
+  expect(errors.filter((m) => m.includes('not valid JSON'))).toHaveLength(1);
 });
