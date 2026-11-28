@@ -42,9 +42,12 @@ const BRACKETS = '<>‹›＜＞≪≫«»';
  * Format characters (Unicode Cf) that could hide a delimiter or hold its halves apart: any Cf run
  * touching a bracket or look-alike bracket, plus the bidi overrides and isolates everywhere. Cf
  * characters elsewhere (ZWNJ in Persian, ZWJ in emoji, the end-of-ayah mark) are real text and stay.
+ * Default-ignorable code points (variation selectors, U+034F, Hangul fillers) count the same way.
  */
+const HIDDEN = '[\\p{Cf}\\p{Default_Ignorable_Code_Point}]';
+
 const INVISIBLE = new RegExp(
-  `(?<=[${BRACKETS}])\\p{Cf}+|\\p{Cf}+(?=[${BRACKETS}])|[\\u202a-\\u202e\\u2066-\\u2069]`,
+  `(?<=[${BRACKETS}])${HIDDEN}+|${HIDDEN}+(?=[${BRACKETS}])|[\\u202a-\\u202e\\u2066-\\u2069]`,
   'gu',
 );
 
