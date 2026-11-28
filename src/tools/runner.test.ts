@@ -80,6 +80,11 @@ describe('the Docker runner', () => {
       'DELETE /containers/c?force=1',
     ]);
   });
+  it('asks for no network when the spec says so', async () => {
+    const { runner, seen } = engine(() => json({ Id: 'abc' }, 201));
+    await runner.create({ ownerId: 'u1', image: 'img', network: 'none' });
+    expect(seen[0]?.body).toMatchObject({ HostConfig: { NetworkMode: 'none' } });
+  });
   it('lists one person containers by label and reads their state', async () => {
     const { runner, seen } = engine(() =>
       json([

@@ -14,6 +14,8 @@ export interface ContainerSpec {
   pidsLimit?: number;
   /** Mount the owner's work volume (named from `ownerId`, never chosen) at `/work`. */
   mountWork?: boolean;
+  /** `none` (no network at all) or `bridge`; the proxy refuses any other mode. */
+  network?: 'none' | 'bridge';
 }
 
 /** Limits every container gets unless the spec sets its own; the proxy refuses a create without them. */
@@ -73,6 +75,7 @@ function hostConfig(spec: ContainerSpec): Record<string, unknown> {
     NanoCpus: spec.nanoCpus ?? DEFAULT_LIMITS.nanoCpus,
     PidsLimit: spec.pidsLimit ?? DEFAULT_LIMITS.pidsLimit,
   };
+  if (spec.network !== undefined) host['NetworkMode'] = spec.network;
   if (spec.mountWork === true)
     host['Mounts'] = [{ Type: 'volume', Source: workVolume(spec.ownerId), Target: '/work' }];
   return host;
