@@ -1,38 +1,22 @@
-import { appendAudit, routeEnabled, type Db, type Turn } from '../data/index.js';
-import type { Logger } from '../ops/index.js';
+import type { Turn } from '../data/index.js';
+import { ROUTE_OFF_REPLY, type Gate } from '../policy/index.js';
 
-export const ROUTE_OFF_REPLY =
-  'This assistant is switched off right now. Your admin can switch it back on.';
-
-const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+export { ROUTE_OFF_REPLY };
 
 /**
- * Before the model is called: has the admin switched this route off (M2-15e)? Yes: record the
- * refusal and answer with the fixed line. No model call is made. A route nobody named is not checked.
- * The switch is read once per turn, here: a compaction already running when the admin switches
- * the route off is not stopped.
+ * Before the model is called: may this route be used (terms policy file, M3-2a) and has the admin
+ * switched it off (M2-15e)? Either: record the refusal and answer with the sentence. No model call
+ * is made. A route nobody named is not checked; a named route with no gate is refused. Both checks
+ * run once per turn, here: the compaction that may follow the answer in the same turn is not checked
+ * again, so a route switched off or expired in between is not stopped until the next turn.
  */
 export async function refusedForRoute(
-  deps: { db: Db; logger: Logger; route?: string | undefined },
+  deps: { route?: string | undefined; gate?: Pick<Gate, 'refuseModelCall'> | undefined },
   turn: Turn,
 ): Promise<string | undefined> {
-  if (deps.route === undefined || (await routeEnabled(deps.db, deps.route))) return undefined;
-  try {
-    await appendAudit(deps.db, {
-      turnId: turn.id,
-      channel: turn.channel,
-      chatId: turn.chatId,
-      tool: 'route.switched_off',
-      actionType: 'model',
-      changesState: false,
-      argNames: [],
-      extraArgs: 0,
-      argsSha256: EMPTY_SHA256,
-      decision: 'off',
-      outcome: 'refused',
-    });
-  } catch {
-    deps.logger.warn({ turnId: turn.id }, 'route refusal not audited');
-  }
-  return ROUTE_OFF_REPLY;
+  if (deps.route === undefined) return undefined;
+  // Fail closed: a named route is never answered without the gate's checks.
+  if (deps.gate === undefined) return ROUTE_OFF_REPLY;
+  const { channel, chatId, id: turnId } = turn;
+  return deps.gate.refuseModelCall({ channel, chatId, turnId }, deps.route);
 }

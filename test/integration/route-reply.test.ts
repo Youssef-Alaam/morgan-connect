@@ -11,6 +11,7 @@ import {
   type Turn,
 } from '../../src/data/index.js';
 import { createLogger } from '../../src/ops/index.js';
+import { createGate } from '../../src/policy/index.js';
 import { ScriptedEngine } from '../helpers/fake-engine.js';
 import { FakeChannel } from '../helpers/fake-channel.js';
 import { linkChats } from '../helpers/link-chats.js';
@@ -40,11 +41,13 @@ const turn = (text: string): Turn => ({
   status: 'sending',
   ...admin,
 });
-const replier = (engine: ScriptedEngine, route?: string, logs?: Writable) =>
-  createReplier({
+const replier = (engine: ScriptedEngine, route?: string, logs?: Writable) => {
+  const logger = createLogger(logs === undefined ? 'silent' : 'trace', logs);
+  return createReplier({
     db,
     engine,
-    logger: createLogger(logs === undefined ? 'silent' : 'trace', logs),
+    logger,
+    gate: createGate({ db, logger }),
     model: 'm',
     timezone: 'UTC',
     retryDelayMs: 0,
@@ -52,6 +55,7 @@ const replier = (engine: ScriptedEngine, route?: string, logs?: Writable) =>
     turnTimeoutMs: 5000,
     ...(route === undefined ? {} : { route }),
   });
+};
 const audits = () =>
   db
     .selectFrom('audit_log')
@@ -97,7 +101,7 @@ it('still refuses when the audit row cannot be written', async () => {
   } finally {
     await db.schema.alterTable('audit_log_gone').renameTo('audit_log').execute();
   }
-  expect(logs).toContain('route refusal not audited');
+  expect(logs).toContain('model call refusal not audited');
 });
 
 it('lets only an admin switch a route, and audits the refusal', async () => {
