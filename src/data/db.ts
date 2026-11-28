@@ -210,6 +210,7 @@ export interface Database {
     chat_id: string;
     model: string;
     status: UsageStatus;
+    purpose: Generated<UsagePurpose>;
     // bigint and numeric come back from pg as strings.
     input_tokens: ColumnType<string, number, never>;
     output_tokens: ColumnType<string, number, never>;
@@ -242,6 +243,8 @@ export interface Database {
 }
 
 export type UsageStatus = 'ok' | 'failed' | 'aborted' | 'timeout';
+/** A model answer, or a safety check (logged against the admin's key, not the person's budget). */
+export type UsagePurpose = 'answer' | 'safety';
 
 export type Db = Kysely<Database>;
 

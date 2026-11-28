@@ -12,3 +12,10 @@ export {
 } from './engine.js';
 export { createAnthropicEngine, createPiEngine, type PiEngineOptions } from './pi.js';
 export { createHttpEngine, type HttpEngineOptions } from './http.js';
+export {
+  NOT_COVERED,
+  createSafetyModel,
+  type SafetyModel,
+  type SafetyRequest,
+  type SafetyVerdict,
+} from './safety-model.js';
