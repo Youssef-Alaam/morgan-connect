@@ -19,3 +19,12 @@ it('points the app at the proxy and keeps the proxy off the host network', () =>
   expect(service('app')).toContain('DOCKER_HOST: http://docker-proxy:2375');
   expect(service('docker-proxy')).not.toMatch(/ports:|network_mode/);
 });
+it('keeps the proxy on an internal network that only the app shares', () => {
+  const text = readFileSync('compose.yaml', 'utf8').replaceAll('\r', '');
+  expect(text).toMatch(/\n {2}docker-api:\n {4}internal: true\n/);
+  expect(service('docker-proxy')).toContain('networks: [docker-api]');
+  expect(service('app')).toContain('networks: [default, docker-api]');
+  expect(service('db')).not.toContain('docker-api');
+  for (const name of ['app', 'docker-proxy'])
+    expect(service(name)).toContain('DOCKER_PROXY_SECRET: ${DOCKER_PROXY_SECRET:?');
+});

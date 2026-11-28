@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OWNER_LABEL } from '../../src/ops/socket-proxy-policy.js';
-import { createSocketProxy } from '../../src/ops/socket-proxy.js';
+import { SECRET_HEADER, createSocketProxy } from '../../src/ops/socket-proxy.js';
 
 const socketPath =
   process.env['DOCKER_SOCKET'] ??
@@ -15,13 +15,18 @@ const hasDocker = process.platform === 'win32' || existsSync(socketPath);
 // The image the other integration tests already pull; the container only sleeps.
 const IMAGE = 'postgres:17-alpine';
 const run = promisify(execFile);
+const SECRET = 'integration-secret-'.padEnd(40, 'x');
 const owner = `u-${String(Date.now())}`;
-const body = (extra: Record<string, unknown> = {}) => ({
+const limits = { ReadonlyRootfs: true, Memory: 64e6, NanoCpus: 5e8, PidsLimit: 32 };
+const body = (extra: Record<string, unknown> = {}, host: Record<string, unknown> = {}) => ({
   Image: IMAGE,
-  Entrypoint: ['sleep', '60'],
+  Cmd: ['sleep', '60'],
+  User: '1000:1000',
   Labels: { [OWNER_LABEL]: owner },
+  HostConfig: { ...limits, ...host },
   ...extra,
 });
+const vol = (m: Record<string, unknown>) => ({ Mounts: [{ Target: '/work', ...m }] });
 
 describe.skipIf(!hasDocker)(
   'Docker through the socket proxy (skipped when no Docker socket)',
@@ -32,12 +37,14 @@ describe.skipIf(!hasDocker)(
     const api = (method: string, path: string, json?: unknown) =>
       fetch(`${base}${path}`, {
         method,
-        headers: { 'content-type': 'application/json' },
-        ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+        headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+        ...(json === undefined
+          ? {}
+          : { body: typeof json === 'string' ? json : JSON.stringify(json) }),
       });
 
     beforeAll(async () => {
-      server = createSocketProxy({ socketPath });
+      server = createSocketProxy({ socketPath }, SECRET);
       await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
       base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
     });
@@ -56,14 +63,21 @@ describe.skipIf(!hasDocker)(
       expect((await api('DELETE', `/containers/${Id}`)).status).toBe(204);
     });
     it('refuses the dangerous creates, and lists only by the owner label', async () => {
-      for (const extra of [
-        { HostConfig: { Privileged: true } },
-        { HostConfig: { CapAdd: ['SYS_ADMIN'] } },
-        { HostConfig: { Binds: ['/:/host'] } },
-        { HostConfig: { NetworkMode: 'host' } },
-        { Labels: {} },
+      for (const [extra, host] of [
+        [{}, { Privileged: true }],
+        [{}, vol({ Type: 'bind', Source: '/' })],
+        [{}, vol({ Type: 'volume', Source: 'pgdata' })],
+        [{}, { NetworkMode: 'host' }],
+        [{ NetworkingConfig: { EndpointsConfig: { db: {} } } }, {}],
+        [{ Labels: {} }, {}],
       ])
-        expect((await api('POST', '/containers/create', body(extra))).status).toBe(403);
+        expect((await api('POST', '/containers/create', body(extra, host))).status).toBe(403);
+      const dup = JSON.stringify(body()).replace(
+        '"HostConfig":{',
+        '"hostconfig":{"Privileged":true},"HostConfig":{',
+      );
+      expect((await api('POST', '/containers/create', dup)).status).toBe(403);
+      expect((await fetch(`${base}/_ping`)).status).toBe(401);
       expect((await api('GET', '/containers/json?all=1')).status).toBe(403);
       const filters = encodeURIComponent(JSON.stringify({ label: [`${OWNER_LABEL}=${owner}`] }));
       expect((await api('GET', `/containers/json?filters=${filters}`)).status).toBe(200);
@@ -73,7 +87,13 @@ describe.skipIf(!hasDocker)(
       const { Id } = (await res.json()) as { Id: string };
       created.push(Id);
       await api('POST', `/containers/${Id}/start`);
-      expect((await api('POST', `/containers/${Id}/exec`, { Cmd: ['ls'] })).status).toBe(201);
+      const ex = await api('POST', `/containers/${Id}/exec`, { Cmd: ['ls'], User: '1000' });
+      expect(ex.status).toBe(201);
+      const exec = ((await ex.json()) as { Id: string }).Id;
+      expect((await api('POST', `/exec/${exec}/start`, { Detach: false })).status).toBe(403);
+      expect((await api('POST', `/exec/${exec}/start`, { Detach: true })).status).toBe(200);
+      const root = { Cmd: ['ls'], User: '0' };
+      expect((await api('POST', `/containers/${Id}/exec`, root)).status).toBe(403);
       const { stdout } = await run('docker', ['create', '--entrypoint', 'sleep', IMAGE, '60']);
       const plain = stdout.trim();
       try {

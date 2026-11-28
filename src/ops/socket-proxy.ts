@@ -1,4 +1,6 @@
-import { request, createServer, type IncomingMessage, type Server } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+import { request, createServer } from 'node:http';
+import type { IncomingHttpHeaders, IncomingMessage, Server } from 'node:http';
 import { z } from 'zod';
 import { decide, type LabelLookup } from './socket-proxy-policy.js';
 
@@ -22,16 +24,34 @@ async function readBody(req: IncomingMessage): Promise<Buffer | undefined> {
 
 interface Answer {
   status: number;
-  headers: Record<string, string | string[] | undefined>;
+  headers: IncomingHttpHeaders;
   data: Buffer;
 }
 
+/** The header the app sends with the shared secret; the proxy refuses calls without it. */
+export const SECRET_HEADER = 'x-morgan-proxy-secret';
+const HOP_BY_HOP = /^(connection|keep-alive|proxy-.*|te|trailer|transfer-encoding|upgrade)$/;
+const UPSTREAM_TIMEOUT_MS = 120_000;
+
+/** The engine's headers minus hop-by-hop ones; the body is sent whole with its own length. */
+function endToEnd(headers: IncomingHttpHeaders, length: number): IncomingHttpHeaders {
+  const out: IncomingHttpHeaders = { ...headers, 'content-length': String(length) };
+  for (const h of Object.keys(out)) if (HOP_BY_HOP.test(h)) Reflect.deleteProperty(out, h);
+  return out;
+}
+
+const secretFits = (sent: string | string[] | undefined, secret: Buffer): boolean =>
+  typeof sent === 'string' &&
+  Buffer.byteLength(sent) === secret.length &&
+  timingSafeEqual(Buffer.from(sent), secret);
+
 /** Sends one request to the real Docker engine and collects the answer. */
-function call(up: Upstream, method: string, path: string, body?: Buffer): Promise<Answer> {
+function call(up: Upstream, method: string, path: string, body?: string): Promise<Answer> {
   return new Promise((resolve, reject) => {
-    const headers = body
-      ? { 'content-type': 'application/json', 'content-length': body.length }
-      : {};
+    const headers =
+      body !== undefined
+        ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) }
+        : {};
     const r = request({ ...up, method, path, headers }, (res) => {
       const parts: Buffer[] = [];
       res.on('data', (c: Buffer) => parts.push(c));
@@ -43,13 +63,19 @@ function call(up: Upstream, method: string, path: string, body?: Buffer): Promis
         });
       });
     });
+    r.setTimeout(UPSTREAM_TIMEOUT_MS, () => r.destroy(new Error('the engine timed out')));
     r.on('error', reject);
     r.end(body);
   });
 }
 
-/** A restricted front for the Docker socket: only requests `decide` allows reach the engine. */
-export function createSocketProxy(upstream: Upstream): Server {
+/**
+ * A restricted front for the Docker socket: only requests `decide` allows reach the engine, and
+ * only in the rebuilt form `decide` returns. Callers must send the shared secret.
+ */
+export function createSocketProxy(upstream: Upstream, secret: string): Server {
+  if (secret.length < 32) throw new Error('the proxy secret must be at least 32 characters');
+  const key = Buffer.from(secret);
   const labelsOf: LabelLookup = async (id) => {
     const res = await call(upstream, 'GET', `/containers/${encodeURIComponent(id)}/json`);
     if (res.status !== 200) return undefined;
@@ -61,6 +87,11 @@ export function createSocketProxy(upstream: Upstream): Server {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ message }));
     };
+    if (!secretFits(req.headers[SECRET_HEADER], key)) {
+      req.resume();
+      reply(401, 'the proxy secret is missing or wrong');
+      return;
+    }
     void (async () => {
       const raw = await readBody(req);
       if (raw === undefined) {
@@ -83,8 +114,8 @@ export function createSocketProxy(upstream: Upstream): Server {
         reply(403, `refused by the socket proxy: ${verdict.reason}`);
         return;
       }
-      const out = await call(upstream, method, url, raw.length > 0 ? raw : undefined);
-      res.writeHead(out.status, out.headers);
+      const out = await call(upstream, method, verdict.path, verdict.body);
+      res.writeHead(out.status, endToEnd(out.headers, out.data.length));
       res.end(out.data);
     })().catch(() => {
       reply(502, 'the Docker engine did not answer');
