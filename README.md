@@ -33,6 +33,8 @@ docker compose up --build
 curl localhost:3000/health
 ```
 
+An Anthropic API key (`ANTHROPIC_API_KEY`) and a safety model (`SAFETY_MODEL`) are required, even with `ENGINE=http`: the safety model that checks actions always runs on that key, and the app stops at boot without them.
+
 The job queue keeps one extra Postgres connection open for LISTEN/NOTIFY. Connect the app to Postgres directly, or through a pooler in session mode; PgBouncer in transaction mode breaks the wake-up and replies then wait for a 2 s backup poll.
 
 ## Contributing and security
