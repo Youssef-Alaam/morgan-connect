@@ -130,10 +130,29 @@ describe('fence cases from the M1 lessons', () => {
     expect(fenced.split('\n').at(-1)).toBe('<<<END UNTRUSTED CONTENT>>>');
   });
 
-  it('removes every Unicode format character (Cf), not only the zero-width ones', () => {
-    const cf = '\u00ad\u061c\u180e\u200b\u200f\u202a\u202e\u2060\u2066\u2069\ufeff\u{e0041}';
-    const fenced = wrapUntrusted(untrusted(`a${cf}b`), 'tool t');
-    expect(fenced.split('\n')[1]).toBe('ab');
+  const body = (text: string): string =>
+    wrapUntrusted(untrusted(text), 'tool t').split('\n')[1] ?? '';
+
+  it('strips every kind of Cf character that touches a bracket', () => {
+    const cf = '\u00ad\u061c\u180e\u200b\u200d\u200f\u2060\ufeff\u{e0041}';
+    expect(body(`a${cf}>b`)).toBe('a>b');
+    expect(body(`a<${cf}b`)).toBe('a<b');
+    expect(body(`a\u00ab${cf}b`)).toBe('a<b');
+  });
+
+  it('always strips bidi overrides and isolates', () => {
+    expect(body('a\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069b')).toBe('ab');
+  });
+
+  it('keeps Cf characters that are real text away from brackets', () => {
+    expect(body('\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645')).toBe(
+      '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645',
+    ); // Persian ZWNJ
+    expect(body('\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67')).toBe(
+      '\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67',
+    ); // emoji ZWJ sequence
+    expect(body('\u0622\u064a\u0629 \u06dd\u0661')).toBe('\u0622\u064a\u0629 \u06dd\u0661'); // end-of-ayah mark
+    expect(body('a\u00adb')).toBe('a\u00adb');
   });
 
   it('fences structured output as one block, not field by field', () => {

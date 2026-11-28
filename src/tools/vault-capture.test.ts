@@ -25,8 +25,7 @@ it('saves the text under frontmatter and reports the commit, not the text', asyn
     PATH,
     '---\ntype: capture\nstatus: inbox\ncreated: 2026-11-26\n---\n\nbuy milk\n',
   );
-  expect(fenced(answer)).toContain(`Saved ${PATH}. Commit: abc123
-`);
+  expect(fenced(answer).split('\n')[1]).toBe(`Saved ${PATH}. Commit: abc123`);
 });
 
 it('prefers the commit link when the vault gives one', async () => {

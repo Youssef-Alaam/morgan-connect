@@ -34,6 +34,7 @@ export function createClockTool({
           untrusted(`${formatLocalTime(date, zone, true)}; ${date.toISOString()} (UTC)`),
         );
       } catch {
+        // A bad zone name comes from the model, so even this error text is fenced like any result.
         return Promise.resolve(
           untrusted(`Unknown time zone "${zone.slice(0, 40)}". Use an IANA name.`),
         );
