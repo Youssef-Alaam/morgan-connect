@@ -53,6 +53,7 @@ const spy = (
     parameters: { type: 'object' },
     actionType,
     changesState: actionType !== 'read',
+    target: () => 'test',
     run,
   },
   run,

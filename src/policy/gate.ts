@@ -87,6 +87,9 @@ function checkTools(tools: readonly ToolDefinition[]): void {
     if (tool.actionType === 'read' && tool.changesState) {
       throw new Error(`Tool ${tool.name} changes state but is declared as a read`);
     }
+    if (tool.actionType !== 'read' && tool.target === undefined) {
+      throw new Error(`Tool ${tool.name} changes something but does not say what it acts on`);
+    }
     if (names.has(engineName(tool.name))) throw new Error(`Two tools are named ${tool.name}`);
     names.add(engineName(tool.name));
   }

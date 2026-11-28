@@ -1,3 +1,4 @@
+import { names, namedIn, references } from './tokens.js';
 import { trusted, untrusted, wrapUntrusted, type SystemPrompt } from './untrusted.js';
 
 /** The action as the gate sees it. `actionType` is a plain string so this layer imports nothing. */
@@ -63,8 +64,6 @@ const forms = (verb: string): string[] => {
 };
 
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-const LINK = /(?:https?:\/\/|www\.)[^\s"'<>)]+/giu;
-const ADDRESS = /[^\s"'<>@]+@[^\s"'<>@]+\.[^\s"'<>@]+/gu;
 
 const no = (missing: Missing, reason: string): Coverage => ({ covered: false, missing, reason });
 
@@ -75,35 +74,32 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** True when the words must name the target and do not. */
-function unnamed(said: string, action: ProposedAction, target: string): boolean {
+/** True when the words must name the target and do not. Always so for `send` and `execute`. */
+function unnamed(said: ReturnType<typeof namedIn>, action: ProposedAction): boolean {
   const mustName = action.mustNameTarget === true || MUST_NAME.has(action.actionType);
-  return mustName && (target === '' || !said.includes(target.toLowerCase()));
+  return mustName && !names(said, action.target ?? '');
 }
 
 /**
  * The checks that need no model, in order: the action type, the target where it must be named, and
- * any link or address the arguments add. Returns a refusal, or undefined when the rest is for the model.
+ * any address, link, host or IP the arguments add. Targets and references are compared as whole
+ * tokens, never as substrings. Returns a refusal, or undefined when the rest is for the model.
  */
 export function precheck(quote: string, action: ProposedAction): Coverage | undefined {
   if (action.actionType === 'read') return { covered: true };
-  const said = quote.toLowerCase();
   const heard = new Set(words(quote));
   const verbs = VERBS[action.actionType] ?? [];
   if (!verbs.flatMap(forms).some((form) => heard.has(form))) {
     return no('action-type', `Your words did not ask to ${action.actionType} anything.`);
   }
-  const target = action.target?.trim() ?? '';
-  if (unnamed(said, action, target)) {
-    return no('target', 'Your words did not name where this goes.');
-  }
+  const said = namedIn(quote);
+  if (unnamed(said, action)) return no('target', 'Your words did not name where this goes.');
   const added = strings(action.args)
-    .filter((text) => text.trim() !== target)
-    .flatMap((text) => [...(text.match(LINK) ?? []), ...(text.match(ADDRESS) ?? [])])
-    .find((item) => !said.includes(item.toLowerCase()));
+    .flatMap(references)
+    .find((item) => !said.set.has(item));
   return added === undefined
     ? undefined
-    : no('content', 'The action adds a link or address your words did not contain.');
+    : no('content', 'The action adds an address or link your words did not contain.');
 }
 
 /** Drafted by the security reviewer (spec section 8); `FORMAT` in the provider is appended after it. */

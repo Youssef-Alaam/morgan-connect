@@ -50,6 +50,7 @@ const tool = (actionType: ActionType): ToolDefinition => ({
   parameters: { type: 'object' },
   actionType,
   changesState: actionType !== 'read',
+  target: () => 'test',
   run,
 });
 const deviceOfBob = async () =>

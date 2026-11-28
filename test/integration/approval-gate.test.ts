@@ -64,6 +64,7 @@ function setup(run: ToolDefinition['run'] = () => Promise.resolve(untrusted('don
     parameters: { type: 'object' },
     actionType: 'overwrite',
     changesState: true,
+    target: () => 'test',
     run: vi.fn(run),
   };
   const gate = createGate({ db, tools: [tool], approvals });

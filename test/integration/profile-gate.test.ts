@@ -30,6 +30,7 @@ const toolOf = (actionType: ActionType, name: string): ToolDefinition => ({
   parameters: { type: 'object' },
   actionType,
   changesState: actionType !== 'read',
+  target: () => 'test',
   run,
 });
 
