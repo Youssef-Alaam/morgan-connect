@@ -1,3 +1,4 @@
+import { untrusted } from '../../src/safety/index.js';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createSession, withOwner, type Owner } from '../../src/data/index.js';
@@ -31,7 +32,7 @@ afterAll(async () => {
   await ctx.stop();
 });
 
-const run = vi.fn(() => Promise.resolve('done'));
+const run = vi.fn(() => Promise.resolve(untrusted('done')));
 beforeEach(() => run.mockClear());
 
 const B = { channel: 'fake', chatId: 'b' };

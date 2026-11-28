@@ -143,8 +143,7 @@ export function createGate(options: GateOptions): Gate {
     const outcome = ran.kind === 'ok' ? 'ok' : ran.kind === 'aborted' ? 'aborted' : 'error';
     await recorder.recordAfterRun({ ...call, outcome });
     // What a tool returns came from outside: the model gets it fenced as data (STANDARDS section 6).
-    if (ran.kind === 'ok')
-      return wrapUntrusted(untrusted(ran.output), `tool ${engineName(tool.name)}`);
+    if (ran.kind === 'ok') return wrapUntrusted(ran.output, `tool ${engineName(tool.name)}`);
     if (ran.kind === 'timeout') return { text: TIMEOUT_MESSAGE, isError: true };
     if (ran.kind === 'aborted') throw abortedError();
     throw fencedError(tool, ran.error);

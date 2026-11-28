@@ -1,3 +1,4 @@
+import { untrusted } from '../safety/index.js';
 import type { ToolDefinition } from './registry.js';
 import { VaultError, type Vault } from './vault.js';
 
@@ -35,7 +36,7 @@ export function createVaultCaptureTool(vault: Vault): ToolDefinition {
       }
       if (text.length > MAX_TEXT) throw new VaultError('refused', 'The text is too long');
       const done = await vault.capture(path, noteFor(path, text));
-      return `Saved ${done.path}. Commit: ${done.url ?? done.sha}`;
+      return untrusted(`Saved ${done.path}. Commit: ${done.url ?? done.sha}`);
     },
   };
 }

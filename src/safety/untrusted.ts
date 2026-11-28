@@ -36,8 +36,8 @@ const textOf = (value: Untrusted): string => {
   return text;
 };
 
-/** Invisible characters that could hide a delimiter or hold its halves apart. */
-const INVISIBLE = /[\u200b-\u200f\u2060\ufeff]/g;
+/** Invisible and format characters (Unicode Cf: soft hyphen, word joiner, bidi marks) that could hide a delimiter or hold its halves apart. */
+const INVISIBLE = /\p{Cf}/gu;
 
 /** Make a fence impossible: strip invisibles, turn look-alike brackets plain, then split every run. */
 const defang = (text: string): string =>
