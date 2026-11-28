@@ -14,6 +14,7 @@ import type { Engine } from '../../src/policy/index.js';
 import { FakeChannel } from '../helpers/fake-channel.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import { noToolsGate } from '../helpers/no-tools-gate.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -99,6 +100,7 @@ it('/usage and /usage@BotName reply with the totals; empty is zero', async () =>
     db,
     engine,
     logger: createLogger('silent'),
+    gate: noToolsGate,
     model: 'm',
     timezone: 'Asia/Riyadh',
     retryDelayMs: 0,
