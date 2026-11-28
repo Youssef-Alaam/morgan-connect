@@ -13,6 +13,22 @@ services:
       timeout: 3s
       retries: 20
 
+  # The only service that holds the Docker socket. It answers a short allowlist of calls on
+  # labelled containers (src/ops/socket-proxy.ts) and is not published to the host.
+  docker-proxy:
+    build: .
+    command: ['node', 'dist/socket-proxy-main.js']
+    user: root
+    environment:
+      DOCKER_PROXY_SECRET: ${DOCKER_PROXY_SECRET:?set DOCKER_PROXY_SECRET in .env}
+    # Only the app shares this network; the database and the sandboxes never join it.
+    networks: [docker-api]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
   app:
     build: .
     env_file: .env
@@ -21,6 +37,10 @@ services:
       DATABASE_URL: postgres://morgan_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}@db:5432/morgan
       MIGRATION_DATABASE_URL: postgres://morgan:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/morgan
       PORT: '3000'
+      # Docker is reached only through the proxy; the app has no socket mount.
+      DOCKER_HOST: http://docker-proxy:2375
+      DOCKER_PROXY_SECRET: ${DOCKER_PROXY_SECRET:?set DOCKER_PROXY_SECRET in .env}
+    networks: [default, docker-api]
     # Lets the app reach an engine you run on the host: ENGINE_URL=http://host.docker.internal:8787
     extra_hosts:
       - 'host.docker.internal:host-gateway'
@@ -29,6 +49,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      docker-proxy:
+        condition: service_started
+
+networks:
+  # No route out, and no other service on it: the app is the proxy's only client.
+  docker-api:
+    internal: true
 
 volumes:
   pgdata:
