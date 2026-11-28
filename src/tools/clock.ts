@@ -1,4 +1,5 @@
 import { formatLocalTime } from '../ops/index.js';
+import { untrusted } from '../safety/index.js';
 import type { ToolDefinition } from './registry.js';
 
 export interface ClockOptions {
@@ -29,9 +30,14 @@ export function createClockTool({
       const date = now();
       const zone = typeof args['timezone'] === 'string' ? args['timezone'] : timezone;
       try {
-        return Promise.resolve(`${formatLocalTime(date, zone, true)}; ${date.toISOString()} (UTC)`);
+        return Promise.resolve(
+          untrusted(`${formatLocalTime(date, zone, true)}; ${date.toISOString()} (UTC)`),
+        );
       } catch {
-        return Promise.resolve(`Unknown time zone "${zone.slice(0, 40)}". Use an IANA name.`);
+        // A bad zone name comes from the model, so even this error text is fenced like any result.
+        return Promise.resolve(
+          untrusted(`Unknown time zone "${zone.slice(0, 40)}". Use an IANA name.`),
+        );
       }
     },
   };

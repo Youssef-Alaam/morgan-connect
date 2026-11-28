@@ -2,9 +2,10 @@
 const RANKS = [
   ['channels', 'cadence', 'http'],
   ['core'],
-  ['policy', 'safety'],
+  ['policy'],
   ['providers', 'tools'],
-  ['identity', 'data', 'ops'],
+  // safety holds the `Untrusted` type that tools return, so it sits at the bottom with no imports.
+  ['identity', 'data', 'ops', 'safety'],
 ];
 const folder = (name) => `^src/${name}/`;
 const group = (names) => `^src/(${names.join('|')})/`;
@@ -23,7 +24,7 @@ const rankRules = RANKS.flatMap((names, rank) => {
   }
   if (rank < 4) {
     for (const name of names) {
-      const siblings = names.filter((n) => n !== name && !(name === 'policy' && n === 'safety'));
+      const siblings = names.filter((n) => n !== name);
       if (siblings.length > 0) {
         rules.push({
           name: `no-sibling-import-from-${name}`,
@@ -47,6 +48,14 @@ module.exports = {
       comment: 'Only src/policy may reach providers and tools.',
       from: { path: '^src/', pathNot: '^src/(policy|providers|tools)/' },
       to: { path: '^src/(providers|tools)/' },
+    },
+    {
+      name: 'untrusted-text-only-read-in-safety',
+      severity: 'error',
+      comment:
+        'The key that holds untrusted text lives in src/safety/untrusted.ts. Everyone else goes through src/safety/index.ts (wrapUntrusted), so nothing can read the text back.',
+      from: { path: '^(src|test|web)/', pathNot: '^src/safety/' },
+      to: { path: '^src/safety/untrusted[.]ts$' },
     },
     {
       name: 'tools-only-from-policy',

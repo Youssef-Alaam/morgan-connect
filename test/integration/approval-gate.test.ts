@@ -1,3 +1,4 @@
+import { untrusted } from '../../src/safety/index.js';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createReplier, FAILURE_REPLY } from '../../src/core/index.js';
@@ -46,7 +47,7 @@ const audit = (): Promise<{ outcome: string; decision: string; tool: string }[]>
   db.selectFrom('audit_log').select(['outcome', 'decision', 'tool']).orderBy('id').execute();
 
 /** A gate with one state-changing tool; questions are collected instead of shown in a chat. */
-function setup(run: ToolDefinition['run'] = () => Promise.resolve('done')) {
+function setup(run: ToolDefinition['run'] = () => Promise.resolve(untrusted('done'))) {
   const listeners: ((prompt: ApprovalPrompt) => void)[] = [];
   const approvals = createApprovals({
     db,

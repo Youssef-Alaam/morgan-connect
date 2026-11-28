@@ -1,3 +1,4 @@
+import { untrusted } from '../../src/safety/index.js';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createReplier } from '../../src/core/index.js';
 import { createSession } from '../../src/data/index.js';
@@ -30,7 +31,7 @@ afterAll(async () => {
   await ctx.stop();
 });
 
-const run = vi.fn(() => Promise.resolve('captured'));
+const run = vi.fn(() => Promise.resolve(untrusted('captured')));
 const capture: ToolDefinition = {
   name: 'capture.note',
   description: 'capture a note',

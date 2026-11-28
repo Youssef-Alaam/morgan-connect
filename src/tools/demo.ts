@@ -1,3 +1,4 @@
+import { untrusted } from '../safety/index.js';
 import type { ToolDefinition } from './registry.js';
 
 /** A harmless tool that needs approval, so the Approve and Deny buttons can be tried safely. */
@@ -15,7 +16,7 @@ export function createDemoGatedTool(): ToolDefinition {
     changesState: true,
     run: (args) => {
       const note = typeof args['note'] === 'string' ? args['note'].slice(0, 200) : '(no note)';
-      return Promise.resolve(`demo.gated ran with the note: ${note}`);
+      return Promise.resolve(untrusted(`demo.gated ran with the note: ${note}`));
     },
   };
 }

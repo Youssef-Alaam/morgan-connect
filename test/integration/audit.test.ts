@@ -1,3 +1,4 @@
+import { untrusted } from '../../src/safety/index.js';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createReplier } from '../../src/core/index.js';
@@ -44,7 +45,7 @@ const rows = (): Promise<Record<string, unknown>[]> =>
 
 const spy = (
   actionType: ToolDefinition['actionType'],
-  run: ToolDefinition['run'] = vi.fn(() => Promise.resolve('done')),
+  run: ToolDefinition['run'] = vi.fn(() => Promise.resolve(untrusted('done'))),
 ): { tool: ToolDefinition; run: ToolDefinition['run'] } => ({
   tool: {
     name: `spy.${actionType}`,

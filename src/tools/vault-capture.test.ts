@@ -1,7 +1,10 @@
 import { expect, it, vi } from 'vitest';
+import { wrapUntrusted } from '../safety/index.js';
 import { createVaultCaptureTool } from './vault-capture.js';
 import { VaultError, type Vault } from './vault.js';
 
+const fenced = (answer: Parameters<typeof wrapUntrusted>[0]): string =>
+  wrapUntrusted(answer, 'tool vault_capture');
 const PATH = '_inbox/2026-11-26-idea.md';
 const fakeVault = (): Vault => ({
   capture: vi.fn(() => Promise.resolve({ path: PATH, sha: 'abc123' })),
@@ -22,7 +25,7 @@ it('saves the text under frontmatter and reports the commit, not the text', asyn
     PATH,
     '---\ntype: capture\nstatus: inbox\ncreated: 2026-11-26\n---\n\nbuy milk\n',
   );
-  expect(answer).toBe(`Saved ${PATH}. Commit: abc123`);
+  expect(fenced(answer).split('\n')[1]).toBe(`Saved ${PATH}. Commit: abc123`);
 });
 
 it('prefers the commit link when the vault gives one', async () => {
@@ -30,7 +33,7 @@ it('prefers the commit link when the vault gives one', async () => {
     capture: () =>
       Promise.resolve({ path: PATH, sha: 'abc', url: 'https://github.com/o/r/commit/abc' }),
   };
-  expect(await createVaultCaptureTool(vault).run({ path: PATH, text: 'x' })).toContain(
+  expect(fenced(await createVaultCaptureTool(vault).run({ path: PATH, text: 'x' }))).toContain(
     'https://github.com/o/r/commit/abc',
   );
 });

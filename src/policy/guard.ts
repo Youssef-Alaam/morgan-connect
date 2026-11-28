@@ -1,8 +1,9 @@
 import { EngineError } from '../providers/index.js';
+import type { Untrusted } from '../safety/index.js';
 import type { ToolDefinition } from '../tools/index.js';
 
 export type Ran =
-  | { kind: 'ok'; output: string }
+  | { kind: 'ok'; output: Untrusted }
   | { kind: 'timeout' }
   | { kind: 'aborted' }
   | { kind: 'error'; error: unknown };

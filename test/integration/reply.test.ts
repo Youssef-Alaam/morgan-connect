@@ -29,6 +29,7 @@ import { FakeChannel } from '../helpers/fake-channel.js';
 import { ScriptedEngine, type Step } from '../helpers/fake-engine.js';
 import { linkChats } from '../helpers/link-chats.js';
 import { startPostgres, type TestPostgres } from '../helpers/postgres.js';
+import type { Untrusted } from '../../src/safety/index.js';
 
 let postgres: TestPostgres;
 let db: Db;
@@ -307,7 +308,7 @@ const hangingTool = {
   actionType: 'read' as const,
   changesState: false,
   parameters: {},
-  run: () => new Promise<string>(() => undefined),
+  run: () => new Promise<Untrusted>(() => undefined),
 };
 const gateWith = (options: Partial<Parameters<typeof createGate>[0]>) =>
   createGate({ db, logger: createLogger('silent'), ...options });

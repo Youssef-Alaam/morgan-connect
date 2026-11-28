@@ -1,3 +1,4 @@
+import { untrusted } from '../../src/safety/index.js';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createWebChannel } from '../../src/channels/index.js';
 import { createReplier } from '../../src/core/index.js';
@@ -29,7 +30,7 @@ const cookies = {
   bob: 'morgan_session=bob-token',
   aliceTablet: 'morgan_session=alice-tablet-token',
 };
-const run = vi.fn<ToolDefinition['run']>(() => Promise.resolve('done'));
+const run = vi.fn<ToolDefinition['run']>(() => Promise.resolve(untrusted('done')));
 const tool: ToolDefinition = {
   name: 'notes.create',
   description: 'test tool',

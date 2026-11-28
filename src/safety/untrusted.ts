@@ -36,8 +36,20 @@ const textOf = (value: Untrusted): string => {
   return text;
 };
 
-/** Invisible characters that could hide a delimiter or hold its halves apart. */
-const INVISIBLE = /[\u200b-\u200f\u2060\ufeff]/g;
+const BRACKETS = '<>‹›＜＞≪≫«»';
+
+/**
+ * Format characters (Unicode Cf) that could hide a delimiter or hold its halves apart: any Cf run
+ * touching a bracket or look-alike bracket, plus the bidi overrides and isolates everywhere. Cf
+ * characters elsewhere (ZWNJ in Persian, ZWJ in emoji, the end-of-ayah mark) are real text and stay.
+ * Default-ignorable code points (variation selectors, U+034F, Hangul fillers) count the same way.
+ */
+const HIDDEN = '[\\p{Cf}\\p{Default_Ignorable_Code_Point}]';
+
+const INVISIBLE = new RegExp(
+  `(?<=[${BRACKETS}])${HIDDEN}+|${HIDDEN}+(?=[${BRACKETS}])|[\\u202a-\\u202e\\u2066-\\u2069]`,
+  'gu',
+);
 
 /** Make a fence impossible: strip invisibles, turn look-alike brackets plain, then split every run. */
 const defang = (text: string): string =>

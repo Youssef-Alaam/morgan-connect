@@ -84,14 +84,14 @@ Words in this file follow `GLOSSARY.md`. Layers (L0 to L12), speed targets and t
 
 The spec numbers layers by topic, not by import order, so the import order below is proposed. One folder per layer; a layer may import only layers below it in this list.
 
-| Rank (top imports down) | Folders                                                                     |
-| ----------------------- | --------------------------------------------------------------------------- |
-| 1                       | `src/channels` (L4), `src/cadence` (L9), `src/http` (L5 API)                |
-| 2                       | `src/core` (L5: turns, job queue workers, event stream)                     |
-| 3                       | `src/policy` (L2), which calls `src/safety` (L7)                            |
-| 4                       | `src/providers` (L3), `src/tools` (L6): reached only from `src/policy`      |
-| 5                       | `src/identity` (L1), `src/data` (L8), `src/ops` (L10: logger, atomic write) |
-| separate package        | `web/` (L11) talks to the backend over HTTP only, never by import           |
+| Rank (top imports down) | Folders                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| 1                       | `src/channels` (L4), `src/cadence` (L9), `src/http` (L5 API)             |
+| 2                       | `src/core` (L5: turns, job queue workers, event stream)                  |
+| 3                       | `src/policy` (L2)                                                        |
+| 4                       | `src/providers` (L3), `src/tools` (L6): reached only from `src/policy`   |
+| 5                       | `src/identity` (L1), `src/data` (L8), `src/ops` (L10), `src/safety` (L7) |
+| separate package        | `web/` (L11) talks to the backend over HTTP only, never by import        |
 
 | Rule                                                                | Why (one plain sentence)                                                   | Enforced by                                                                                          |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
