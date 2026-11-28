@@ -14,6 +14,7 @@ import {
   getTurn,
   listPasskeys,
   loadHistory,
+  loadUserMessages,
   recordWebEvent,
   removePasskey,
   topupTotal,
@@ -64,6 +65,7 @@ describe('user-data tables', () => {
     await expectIsolated('chat_messages', ctx);
     const rules = { turns: 10, maxChars: 10_000 };
     expect(await loadHistory(ctx.app, ctx.alice, bobChat, rules)).toEqual([]);
+    expect(await loadUserMessages(ctx.app, ctx.alice, bobChat)).toEqual([]);
     await clearHistory(ctx.app, ctx.alice, bobChat);
     expect(await count('chat_messages', sql`where chat_id = 'b'`)).toBe(1);
   });

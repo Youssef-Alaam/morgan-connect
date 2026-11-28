@@ -86,6 +86,7 @@ export {
   type ChatMessage,
   type StoredToolCall,
 } from './history.js';
+export { loadUserMessages } from './user-messages.js';
 export { planCompaction, saveSummary, type CompactionPlan } from './compaction.js';
 export { conversationFor, endConversation } from './conversations.js';
 export { appendAudit, type AuditEntry } from './audit.js';
