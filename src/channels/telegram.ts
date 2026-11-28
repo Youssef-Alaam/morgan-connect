@@ -1,6 +1,7 @@
 import { Bot, type Context, InlineKeyboard } from 'grammy';
 import { z } from 'zod';
 import type { InboundMessage } from '../core/index.js';
+import { FORWARDED_MARK } from '../data/index.js';
 import type { Logger } from '../ops/index.js';
 import type { ApprovalAnswer, AskMoreAnswer, ChannelAdapter } from './adapter.js';
 
@@ -12,8 +13,27 @@ const updateSchema = z.object({
     message_id: z.number(),
     text: z.string(),
     chat: z.object({ id: z.number() }),
+    forward_origin: z.unknown().optional(),
+    forward_from: z.unknown().optional(),
+    forward_from_chat: z.unknown().optional(),
+    forward_sender_name: z.unknown().optional(),
+    forward_date: z.unknown().optional(),
+    is_automatic_forward: z.unknown().optional(),
   }),
 });
+
+type TelegramMessage = z.infer<typeof updateSchema>['message'];
+
+/** Any of Telegram's forward fields, old or new: the text is someone else's words. */
+const isForwarded = (m: TelegramMessage): boolean =>
+  [
+    m.forward_origin,
+    m.forward_from,
+    m.forward_from_chat,
+    m.forward_sender_name,
+    m.forward_date,
+    m.is_automatic_forward,
+  ].some((field) => field !== undefined && field !== false);
 
 const callbackSchema = z.object({
   update_id: z.number(),
@@ -64,7 +84,10 @@ export function parseApprovalCallback(update: unknown): ApprovalAnswer | undefin
   };
 }
 
-/** Turn a raw Telegram update into the internal message, or undefined if it is not a text message. */
+/**
+ * Turn a raw Telegram update into the internal message, or undefined if it is not a text message.
+ * A forwarded message is marked, so it never counts as the person's own words (M3-4a).
+ */
 export function parseTelegramUpdate(update: unknown): InboundMessage | undefined {
   const result = updateSchema.safeParse(update);
   if (!result.success) return undefined;
@@ -73,7 +96,10 @@ export function parseTelegramUpdate(update: unknown): InboundMessage | undefined
     channel: 'telegram',
     chatId: String(message.chat.id),
     messageId: String(message.message_id),
-    text: message.text,
+    text: isForwarded(message)
+      ? `${FORWARDED_MARK}
+${message.text}`
+      : message.text,
   };
 }
 
