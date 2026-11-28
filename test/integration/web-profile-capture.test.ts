@@ -38,6 +38,7 @@ const capture: ToolDefinition = {
   parameters: { type: 'object' },
   actionType: 'create',
   changesState: true,
+  target: () => 'test',
   run,
 };
 

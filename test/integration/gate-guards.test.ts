@@ -60,6 +60,15 @@ it('refuses a registry with an action type nobody declared, or two tools with on
   expect(() => createGate({ db, tools: same })).toThrow('Two tools');
 });
 
+it('refuses a registry where a tool that changes something does not say what it acts on', () => {
+  const send = { ...readTool(() => Promise.resolve(untrusted('x'))), actionType: 'send' } as const;
+  expect(() => createGate({ db, tools: [{ ...send, changesState: true }] })).toThrow(
+    'does not say what it acts on',
+  );
+  const named = { ...send, changesState: true, target: () => 'a@b.test' };
+  expect(() => createGate({ db, tools: [named] })).not.toThrow();
+});
+
 it('a stopped turn ends a hanging tool and writes one aborted row', async () => {
   const stop = new AbortController();
   const tool = createGate({ db, tools: [hang] }).toolsFor(caller)[0];
@@ -107,6 +116,7 @@ it('a failed audit write on a refusal is not swallowed', async () => {
   const ask = {
     ...readTool(() => Promise.resolve(untrusted('x'))),
     actionType: 'overwrite',
+    target: () => 'test',
   } as const;
   const tool = createGate({ db, tools: [ask] }).toolsFor(caller)[0];
   await withBrokenAudit(async () => {

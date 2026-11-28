@@ -26,8 +26,6 @@ export function createClockTool({
     },
     actionType: 'read',
     changesState: false,
-    target: () => undefined,
-    mustNameTarget: false,
     run: (args) => {
       const date = now();
       const zone = typeof args['timezone'] === 'string' ? args['timezone'] : timezone;

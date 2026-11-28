@@ -37,6 +37,7 @@ const tool: ToolDefinition = {
   parameters: { type: 'object' },
   actionType: 'create',
   changesState: true,
+  target: () => 'test',
   run,
 };
 
