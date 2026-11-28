@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Every container Morgan starts carries this label; the proxy touches nothing without it. */
 export const OWNER_LABEL = 'morgan.owner';
 /** The only volume a person's containers may mount: named after the owner, never chosen. */
-const workVolume = (owner: string): string => `morgan-work-${owner}`;
+export const workVolume = (owner: string): string => `morgan-work-${owner}`;
 
 const OWNER = '[A-Za-z0-9][A-Za-z0-9_.-]{0,127}';
 const OwnerId = z.string().regex(new RegExp(`^${OWNER}$`));

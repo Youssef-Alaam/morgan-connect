@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OWNER_LABEL } from '../../src/ops/socket-proxy-policy.js';
 import { SECRET_HEADER, createSocketProxy } from '../../src/ops/socket-proxy.js';
+import { createDockerRunner } from '../../src/tools/index.js';
 
 const socketPath =
   process.env['DOCKER_SOCKET'] ??
@@ -105,3 +106,37 @@ describe.skipIf(!hasDocker)(
     });
   },
 );
+
+describe.skipIf(!hasDocker)('the runner through the socket proxy', () => {
+  it('runs a person container end to end and cannot touch an unlabelled one', async () => {
+    const server = createSocketProxy({ socketPath }, SECRET);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const baseUrl = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+    const runner = createDockerRunner({ baseUrl, secret: SECRET });
+    const mine = `runner-${String(Date.now())}`;
+    const { stdout } = await run('docker', ['create', IMAGE, 'sleep', '60']);
+    const plain = stdout.trim();
+    try {
+      const id = await runner.create({
+        ownerId: mine,
+        image: IMAGE,
+        cmd: ['sleep', '60'],
+        mountWork: true,
+      });
+      await runner.start(id);
+      await runner.pause(id);
+      expect(await runner.listOwned(mine)).toEqual([{ id, running: true, paused: true }]);
+      await runner.unpause(id);
+      await runner.stop(id);
+      await runner.remove(id);
+      expect(await runner.listOwned(mine)).toEqual([]);
+      const refused = runner.start(plain);
+      await expect(refused).rejects.toMatchObject({ status: 403 });
+      await expect(refused).rejects.toThrow(`no ${OWNER_LABEL} label`);
+    } finally {
+      await run('docker', ['rm', '-f', plain]);
+      await run('docker', ['volume', 'rm', '-f', `morgan-work-${mine}`]);
+      server.close();
+    }
+  });
+});
