@@ -12,7 +12,7 @@ export interface UsageEntry extends Owner {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   costUsd: number;
-  /** Default `answer`. A `safety` row is never counted in the person's totals or budget. */
+  /** Default `answer`; a `safety` row is not counted in the person's totals. */
   purpose?: UsagePurpose;
 }
 

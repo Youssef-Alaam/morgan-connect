@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Engine, EngineCallUsage } from './engine.js';
 
-/** What the safety model must answer: whether the evidence covers the action, and why. */
 const verdictSchema = z.strictObject({
   covered: z.boolean(),
   quote: z.string().max(2000),

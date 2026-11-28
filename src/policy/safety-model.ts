@@ -11,7 +11,6 @@ import { wrapUntrusted, type SystemPrompt, type Untrusted } from '../safety/inde
 import type { Gate } from './gate.js';
 import type { Caller } from './recorder.js';
 
-/** The safety model always runs on the API key route (A4, G1). */
 const SAFETY_ROUTE = 'anthropic';
 
 export interface SafetyAsk {
@@ -19,7 +18,6 @@ export interface SafetyAsk {
   /** The person whose action is being checked: the cost is logged under them, against the admin's key. */
   owner: Owner;
   instructions: SystemPrompt;
-  /** A plain string does not compile here. */
   evidence: Untrusted;
 }
 
@@ -43,7 +41,8 @@ export function createSafety({ db, engine, model, check, logger }: SafetyOptions
   const port = createSafetyModel(engine);
   return {
     ask: async ({ caller, owner, instructions, evidence }) => {
-      if ((await check(caller, SAFETY_ROUTE)) !== undefined) return NOT_COVERED;
+      const refused = await check(caller, SAFETY_ROUTE).catch(() => 'check failed');
+      if (refused !== undefined) return NOT_COVERED;
       const pending: Promise<void>[] = [];
       const onUsage = ({ status, ...used }: EngineCallUsage): void => {
         const sent = used.inputTokens + used.outputTokens;

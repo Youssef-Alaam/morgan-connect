@@ -2,13 +2,20 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   createDb,
   migrateToLatest,
+  budgetSummary,
+  recordUsage,
   setRoute,
   usageSince,
   type Db,
   type Owner,
 } from '../../src/data/index.js';
 import { createLogger } from '../../src/ops/index.js';
-import { NOT_COVERED, createModelCallCheck, createSafety } from '../../src/policy/index.js';
+import {
+  NOT_COVERED,
+  createModelCallCheck,
+  createSafety,
+  type SafetyAsk,
+} from '../../src/policy/index.js';
 import { trusted, untrusted } from '../../src/safety/index.js';
 import { ScriptedEngine, type Step } from '../helpers/fake-engine.js';
 import { linkChats } from '../helpers/link-chats.js';
@@ -101,13 +108,34 @@ it('is not covered, with no model call, when the route is switched off', async (
 });
 
 it('does not compile with a plain string as evidence', () => {
-  const plain = (safety: ReturnType<typeof safetyFor>['safety']) =>
-    safety.ask({
-      caller: { channel: 'fake', chatId: 'S1' },
-      owner: person,
-      instructions: trusted('x'),
-      // @ts-expect-error evidence must be Untrusted, never a string
-      evidence: 'plain text',
-    });
-  expect(plain).toBeTypeOf('function');
+  const caller = { channel: 'fake', chatId: 'S1' };
+  const ask = (evidence: SafetyAsk['evidence']) =>
+    ({ caller, owner: person, instructions: trusted('x'), evidence }) satisfies SafetyAsk;
+  // @ts-expect-error evidence must be Untrusted, never a string
+  expect(ask('plain')).toBeDefined();
+});
+
+it('is not covered when the route check itself throws', async () => {
+  const engine = new ScriptedEngine([{ text: covered }]);
+  const check = () => Promise.reject(new Error('db down'));
+  const safety = createSafety({ db, engine, model: 'm', check, logger: createLogger('silent') });
+  expect(await ask(safety)).toEqual(NOT_COVERED);
+  expect(engine.opened).toHaveLength(0);
+});
+
+it('leaves safety rows out of the admin budgets page', async () => {
+  const spent = async () =>
+    (await budgetSummary(db, person, new Date(), 'UTC'))?.people[0]?.spentUsd;
+  const before = await spent();
+  const row = { channel: 'fake', chatId: 'S1', model: 'm', status: 'ok', inputTokens: 1 } as const;
+  await recordUsage(db, {
+    ...person,
+    ...row,
+    outputTokens: 1,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    costUsd: 3,
+    purpose: 'safety',
+  });
+  expect(await spent()).toBe(before);
 });

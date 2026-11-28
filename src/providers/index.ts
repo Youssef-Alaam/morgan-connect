@@ -15,7 +15,6 @@ export { createHttpEngine, type HttpEngineOptions } from './http.js';
 export {
   NOT_COVERED,
   createSafetyModel,
-  parseVerdict,
   type SafetyModel,
   type SafetyRequest,
   type SafetyVerdict,
