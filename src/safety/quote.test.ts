@@ -77,6 +77,42 @@ describe('findQuote: exact after normalisation', () => {
   });
 });
 
+describe('findQuote: spellings that mean the same', () => {
+  it('matches full-width letters and Arabic presentation forms (NFKC)', () => {
+    expect(findQuote([said('ｓａｖｅ a note')], 'save a note').found).toBe(true);
+    expect(findQuote([said('ﺍﻟﻤﻠﻒ هنا')], 'الملف هنا').found).toBe(true);
+  });
+
+  it('reads Arabic-Indic and Persian digits as ASCII', () => {
+    expect(findQuote([said('call ٠١٢٣ now')], 'call 0123 now').found).toBe(true);
+    expect(findQuote([said('pay ۴۵ now')], 'pay 45 now').found).toBe(true);
+  });
+
+  it('ignores the tatweel and variation selectors', () => {
+    expect(findQuote([said('احـذف الملف')], 'احذف الملف').found).toBe(true);
+    expect(findQuote([said('sa️ve a note')], 'save a note').found).toBe(true);
+  });
+});
+
+describe('findQuote: word edges', () => {
+  it('treats _ and an apostrophe as part of a word', () => {
+    expect(findQuote([said('delete old_my_file now')], 'my_file now').found).toBe(false);
+    expect(findQuote([said("it's don't stop")], 't stop').found).toBe(false);
+  });
+
+  it('never joins the end of one message to the start of the next', () => {
+    const messages = [said('please send it'), said('to bob today')];
+    expect(findQuote(messages, 'send it to bob')).toEqual({ found: false, reason: 'not-found' });
+  });
+
+  it('measures a quote in a script without spaces in characters', () => {
+    const chinese = [said('请帮我保存会议记录')];
+    expect(findQuote(chinese, '保存会议记录').found).toBe(true);
+    expect(findQuote(chinese, '保存')).toEqual({ found: false, reason: 'too-short' });
+    expect(findQuote([said('xx保存会议记录')], '保存会议记录').found).toBe(false);
+  });
+});
+
 describe('findQuote: a quote must say something', () => {
   it.each(['', '   ', '​​', '\n\t'])('refuses an empty quote %j', (quote) => {
     expect(findQuote(HISTORY, quote)).toEqual({ found: false, reason: 'empty' });

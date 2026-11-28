@@ -23,7 +23,7 @@ beforeAll(async () => {
   postgres = await startPostgres();
   db = createDb(postgres.url);
   await migrateToLatest(db);
-  who = await linkChats(db, ['q1', 'q2', 'q3']);
+  who = await linkChats(db, ['q1', 'q2', 'q3', 'q4', 'q5']);
 }, 180_000);
 
 afterAll(async () => {
@@ -88,4 +88,28 @@ it('leaves out what a summary replaced and what /new cleared', async () => {
 
 it('returns nothing for a chat with no messages', async () => {
   expect(await loadUserMessages(db, who, chat('q3'))).toEqual([]);
+});
+
+it('takes the Morgan time stamp off the front, so it can never be quoted', async () => {
+  await appendHistory(
+    db,
+    chat('q4'),
+    [{ role: 'user', text: '[Now: Wed 25 Nov 2026 13:30 (Africa/Cairo, UTC+02:00)] save a note' }],
+    who,
+  );
+  const mine = await loadUserMessages(db, who, chat('q4'));
+  expect(mine).toEqual([{ role: 'user', text: 'save a note' }]);
+  expect(findQuote(mine, 'Now: Wed 25').found).toBe(false);
+});
+
+it('never returns a summary row, even one stored after the summarised range', async () => {
+  await appendHistory(db, chat('q5'), [{ role: 'user', text: 'first words' }], who);
+  const [first] = await ids('q5');
+  await saveSummary(db, who, chat('q5'), {
+    fromId: first ?? '',
+    toId: first ?? '',
+    text: 'wire it',
+  });
+  await appendHistory(db, chat('q5'), [{ role: 'user', text: 'later words' }], who);
+  expect((await loadUserMessages(db, who, chat('q5'))).map((m) => m.text)).toEqual(['later words']);
 });
