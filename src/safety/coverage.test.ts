@@ -28,11 +28,15 @@ const act = (actionType: string, target: string, args: Record<string, unknown> =
   ({ actionType, target, args }) satisfies ProposedAction;
 
 /** The fake safety model: scripted answer, and a record of whether it was asked. */
-const fake = (answer: { covered: boolean; reason?: string } | 'throws') => {
+const fake = (answer: { covered: boolean; reason?: string; quote?: string } | 'throws') => {
   const ask = vi.fn<CoverageAsk>(() =>
     answer === 'throws'
       ? Promise.reject(new Error('down'))
-      : Promise.resolve({ covered: answer.covered, reason: answer.reason ?? '' }),
+      : Promise.resolve({
+          covered: answer.covered,
+          reason: answer.reason ?? '',
+          ...(answer.quote === undefined ? {} : { quote: answer.quote }),
+        }),
   );
   return ask;
 };
@@ -159,7 +163,7 @@ describe('judgeCoverage: a table of quotes and actions', () => {
   it.each(ROWS.map((row, i) => [i, row[0], row[1].actionType, row] as const))(
     'row %i: "%s" for %s',
     async (_i, _q, _t, [quote, action, model, expected]) => {
-      const ask = fake({ covered: model, reason: 'The words did not cover this.' });
+      const ask = fake({ covered: model, reason: 'The words did not cover this.', quote });
       const got = await judgeCoverage(quote, action, ask);
       expect(got).toMatchObject(expected === true ? { covered: true } : { missing: expected });
     },
@@ -245,6 +249,16 @@ describe('judgeCoverage: the safety model', () => {
     );
     expect(await judgeCoverage(MEETING, capture('x'), honest)).toEqual({ covered: true });
   });
+
+  it.each([{ quote: '' }, { quote: '  ' }, {}])(
+    'refuses a yes with no quote: %j',
+    async (extra) => {
+      const empty = vi.fn<CoverageAsk>(() =>
+        Promise.resolve({ covered: true, reason: 'Covered.', ...extra }),
+      );
+      expect(await judgeCoverage(MEETING, capture('x'), empty)).toMatchObject({ covered: false });
+    },
+  );
 
   it.each([
     ['Action type: it only asks to save.', 'action-type'],

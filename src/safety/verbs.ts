@@ -1,8 +1,8 @@
 /**
  * Does the quote ask for this kind of action, in English, French or Arabic (M3-4b review)? Explicit
  * word lists, no built forms. A word not on a list is refused (fail closed); the lists grow from
- * the refusals M3-4c logs. Words that are often nouns ("the test", "a message from Sara") count
- * only at the start of the quote or after a polite opener ("please", "can you", "ممكن").
+ * the refusals M3-4c logs. Words that are often nouns ("the test", "a message from Sara", "the email", "شغل" as
+ * work) count only at the start of the quote or after a polite opener ("please", "can you", "ممكن").
  */
 
 export type Asked = 'asked' | 'not-asked' | 'negated';
@@ -25,34 +25,34 @@ const LISTS: Readonly<Record<string, Words>> = {
   },
   overwrite: {
     plain:
-      'update updates updated updating change changes changed changing edit edits edited editing ' +
+      'updated updating changed changing edit edits edited editing ' +
       'replace replaces replaced replacing overwrite overwrites overwrote overwritten overwriting ' +
-      'rewrite rewrites rewrote rewritten rewriting fix fixes fixed fixing modifie modifiez ' +
+      'rewrite rewrites rewrote rewritten rewriting fixed fixing modifie modifiez ' +
       'modifier changez changer remplace remplacez remplacer corrige corrigez corriger mets_à_jour ' +
       'mettez_à_jour mettre_à_jour عدل استبدل',
-    cautious: 'غير حدث بدل',
+    cautious: 'update updates change changes fix fixes غير حدث بدل',
   },
   delete: {
     plain:
       'delete deletes deleted deleting remove removes removed removing erase erases erased erasing ' +
-      'trash trashed discard discards discarded discarding supprime supprimez supprimer efface ' +
+      'trashed discard discards discarded discarding supprime supprimez supprimer efface ' +
       'effacez effacer enlève enlevez enlever retire retirez retirer احذف امسح شيل أزل ألغ',
-    cautious: 'clear cleared drop dropped',
+    cautious: 'trash clear cleared drop dropped',
   },
   send: {
     plain:
-      'send sends sent sending email emails emailed emailing mail mails mailed mailing forward ' +
-      'forwards forwarded forwarding reply replies replied replying share shares shared sharing ' +
+      'send sends sent sending emailed emailing mailed mailing forwarded forwarding replied replying shared sharing ' +
       'envoie envoyez envoyer transfère transférez transférer réponds répondez répondre partage ' +
       'partagez partager écris_à écrivez_à أرسل ابعت ابعث شارك',
-    cautious: 'message messaged text texted tell told post posted حول رد',
+    cautious:
+      'email emails mail mails forward forwards reply replies share shares message messaged text texted tell told post posted حول رد',
   },
   execute: {
     plain:
       'run runs ran running execute executes executed executing launch launches launched launching ' +
       'install installs installed installing deploy deploys deployed deploying lance lancez lancer ' +
-      'exécute exécutez exécuter installe installez installer déploie déployez déployer شغل نفذ ثبت',
-    cautious: 'build built start test ابن',
+      'exécute exécutez exécuter installe installez installer déploie déployez déployer نفذ ثبت',
+    cautious: 'شغل build built start test ابن',
   },
 };
 

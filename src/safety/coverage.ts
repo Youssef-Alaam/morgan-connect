@@ -124,9 +124,11 @@ export async function judgeCoverage(
     instructions: INSTRUCTIONS,
     evidence: evidenceFor(quote, action),
   }).catch(() => undefined);
-  // A quote the model claims that is not in the words it was given means it was steered: refuse.
+  // A quote the model claims that is not in the words it was given means it was steered: refuse. So
+  // does an empty one: the prompt asks for the span when covered.
   const claimed = answer?.quote ?? '';
-  if (answer?.covered === true && quote.includes(claimed)) return { covered: true };
+  if (answer?.covered === true && claimed.trim() !== '' && quote.includes(claimed))
+    return { covered: true };
   const reason = reasonOf(answer);
   return no(answer?.covered === true ? 'unclear' : missingOf(reason), reason);
 }

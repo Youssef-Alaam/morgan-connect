@@ -15,6 +15,25 @@ it('counts a word that is often a noun only first or after a polite opener', () 
   expect(asks('the start of the job', 'execute')).toBe('not-asked');
 });
 
+it.each([
+  ['the email from Sara about the budget', 'send'],
+  ['save the reply Sara wrote me', 'send'],
+  ['save this: the update is late', 'overwrite'],
+  ['the share price went up, note it', 'send'],
+  ['احفظ ملاحظة عن شغل اليوم', 'execute'],
+] as const)('does not read the noun in %j as a request to %s', (quote, type) => {
+  expect(asks(quote, type)).toBe('not-asked');
+});
+
+it.each([
+  ['email Sara the notes', 'send'],
+  ['please share the file with Ali', 'send'],
+  ['update the budget note', 'overwrite'],
+  ['ممكن شغل السكربت', 'execute'],
+] as const)('still reads %j as a request to %s', (quote, type) => {
+  expect(asks(quote, type)).toBe('asked');
+});
+
 it('merges Arabic spellings and strips up to two proclitics', () => {
   expect(asks('إحذِف الملف', 'delete')).toBe('asked');
   expect(asks('فاحـذف الملف', 'delete')).toBe('asked');
