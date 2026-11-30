@@ -18,7 +18,14 @@ const IMAGE = 'postgres:17-alpine';
 const run = promisify(execFile);
 const SECRET = 'integration-secret-'.padEnd(40, 'x');
 const owner = `u-${String(Date.now())}`;
-const limits = { ReadonlyRootfs: true, Memory: 64e6, NanoCpus: 5e8, PidsLimit: 32 };
+const limits = {
+  ReadonlyRootfs: true,
+  CapDrop: ['ALL'],
+  SecurityOpt: ['no-new-privileges:true'],
+  Memory: 64e6,
+  NanoCpus: 5e8,
+  PidsLimit: 32,
+};
 const body = (extra: Record<string, unknown> = {}, host: Record<string, unknown> = {}) => ({
   Image: IMAGE,
   Cmd: ['sleep', '60'],

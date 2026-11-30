@@ -67,10 +67,12 @@ const Listed = z.array(
   z.object({ Id: z.string(), State: z.string(), Status: z.string().optional() }),
 );
 
-/** The HostConfig the proxy allows: limits always set, at most the owner's own volume. */
+/** The HostConfig the proxy allows: no capabilities, limits always set, at most the owner's volume. */
 function hostConfig(spec: ContainerSpec): Record<string, unknown> {
   const host: Record<string, unknown> = {
     ReadonlyRootfs: true,
+    CapDrop: ['ALL'],
+    SecurityOpt: ['no-new-privileges:true'],
     Memory: spec.memoryBytes ?? DEFAULT_LIMITS.memoryBytes,
     NanoCpus: spec.nanoCpus ?? DEFAULT_LIMITS.nanoCpus,
     PidsLimit: spec.pidsLimit ?? DEFAULT_LIMITS.pidsLimit,

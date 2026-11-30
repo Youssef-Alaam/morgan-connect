@@ -37,6 +37,20 @@ describe.skipIf(!hasDocker)('the sandbox image through the runner', () => {
       expect((await sh(id, 'ls /sys/class/net')).stdout.trim()).toBe('lo');
       const info = await run('docker', ['inspect', '-f', '{{json .Config.Env}}', id]);
       expect(info.stdout).not.toMatch(/DATABASE|SECRET|KEY|TOKEN/i);
+      const hc = await run('docker', ['inspect', '-f', '{{json .HostConfig}}', id]);
+      expect(JSON.parse(hc.stdout)).toMatchObject({
+        CapDrop: ['ALL'],
+        SecurityOpt: ['no-new-privileges:true'],
+      });
+      const mounts = await run('docker', ['inspect', '-f', '{{json .Mounts}}', id]);
+      expect(JSON.parse(mounts.stdout)).toEqual([
+        expect.objectContaining({
+          Type: 'volume',
+          Name: `morgan-work-${owner}`,
+          Destination: '/work',
+        }),
+      ]);
+      expect((await sh(id, 'grep CapEff /proc/self/status')).stdout).toMatch(/0{16}/);
       clock.t = 1000;
       expect(await boxes.pauseIdle()).toEqual([id]);
       expect(await boxes.ensure(owner)).toBe(id);

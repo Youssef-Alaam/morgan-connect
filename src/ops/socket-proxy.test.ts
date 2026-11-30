@@ -5,7 +5,14 @@ import { OWNER_LABEL } from './socket-proxy-policy.js';
 import { SECRET_HEADER, createSocketProxy } from './socket-proxy.js';
 
 const SECRET = 's'.repeat(32);
-const host = { ReadonlyRootfs: true, Memory: 1e8, NanoCpus: 1e9, PidsLimit: 64 };
+const host = {
+  ReadonlyRootfs: true,
+  CapDrop: ['ALL'],
+  SecurityOpt: ['no-new-privileges:true'],
+  Memory: 1e8,
+  NanoCpus: 1e9,
+  PidsLimit: 64,
+};
 const labelled = {
   Image: 'x',
   User: '1000',

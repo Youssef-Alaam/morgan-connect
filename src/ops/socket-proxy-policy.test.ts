@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { OWNER_LABEL, decide, type LabelLookup } from './socket-proxy-policy.js';
 
-const host = { ReadonlyRootfs: true, Memory: 1e8, NanoCpus: 1e9, PidsLimit: 64 };
+const host = {
+  ReadonlyRootfs: true,
+  CapDrop: ['ALL'],
+  SecurityOpt: ['no-new-privileges:true'],
+  Memory: 1e8,
+  NanoCpus: 1e9,
+  PidsLimit: 64,
+};
 const create = (extra: Record<string, unknown> = {}, hostExtra: Record<string, unknown> = {}) => ({
   Image: 'x',
   User: '1000:1000',
@@ -108,6 +115,15 @@ describe('decide', () => {
     ['no User', { User: undefined }, {}],
     ['the sandbox network', {}, { NetworkMode: 'morgan-sandbox' }],
     ['a writable root', {}, { ReadonlyRootfs: false }],
+    ['capabilities kept', {}, { CapDrop: undefined }],
+    ['only some capabilities dropped', {}, { CapDrop: ['NET_RAW'] }],
+    ['a capability added', {}, { CapAdd: ['SYS_ADMIN'] }],
+    ['no no-new-privileges', {}, { SecurityOpt: undefined }],
+    [
+      'an extra security option',
+      {},
+      { SecurityOpt: ['no-new-privileges:true', 'seccomp=unconfined'] },
+    ],
     [
       'a mount outside /work',
       {},
