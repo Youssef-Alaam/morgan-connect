@@ -16,7 +16,7 @@ export function createVaultCaptureTool(vault: Vault): ToolDefinition {
   return {
     name: 'vault.capture',
     description:
-      'Save a note to the owner\u2019s vault inbox as one new file. The owner approves the path and text first. ' +
+      'Save a note to the owner\u2019s vault inbox as one new file. ' +
       'Takes `path` like _inbox/YYYY-MM-DD-short-slug.md (today\u2019s date, lowercase slug) and `text`. ' +
       'It never overwrites an existing note.',
     parameters: {

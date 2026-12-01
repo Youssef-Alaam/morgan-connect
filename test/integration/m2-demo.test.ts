@@ -48,8 +48,9 @@ beforeAll(async () => {
     .values({ user_id: carol.userId, channel: 'fake', chat_id: 'c' })
     .returning('id')
     .executeTakeFirstOrThrow();
-  // Bob (a person) is trusted; Carol's device is restricted. Only the admin can set either.
-  await assignProfile(ctx.app, ctx.alice, { userId: ctx.bob.userId, preset: 'trusted' });
+  // Bob (a person) is standard, so a capture asks him; Carol's device is restricted. Only the admin
+  // can set either. (Trusted saves a capture without asking: capture only creates.)
+  await assignProfile(ctx.app, ctx.alice, { userId: ctx.bob.userId, preset: 'standard' });
   await assignProfile(ctx.app, ctx.alice, {
     userId: carol.userId,
     deviceId: device.id,
