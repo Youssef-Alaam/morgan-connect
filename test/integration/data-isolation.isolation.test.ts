@@ -210,6 +210,10 @@ describe('user-data tables', () => {
     expect(await budgetOf(ctx.app, ctx.bob)).toBe('9.00000000');
   });
 
+  it('tool_grants', async () => {
+    await expectIsolated('tool_grants', ctx);
+  });
+
   it('budget_topups', async () => {
     await expectIsolated('budget_topups', ctx);
     expect(await topupTotal(ctx.app, ctx.alice, '2026-11')).toBe('5.00000000');

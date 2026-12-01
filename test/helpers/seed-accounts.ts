@@ -52,6 +52,10 @@ export async function seedAccounts(owner: Db, who: Owner, chatId: string): Promi
 async function seedBudget(owner: Db, who: Owner, chatId: string): Promise<void> {
   const person = { user_id: who.userId, workspace_id: who.workspaceId };
   await owner
+    .insertInto('tool_grants')
+    .values({ ...person, grant_name: 'sandbox' })
+    .execute();
+  await owner
     .insertInto('budgets')
     .values({ ...person, monthly_limit_usd: chatId === 'b' ? '9' : '1' })
     .execute();

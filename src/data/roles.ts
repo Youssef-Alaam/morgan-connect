@@ -7,6 +7,7 @@ import { DEVICE_FUNCTIONS } from './devices.js';
 import { ROUTE_FUNCTIONS } from './routes.js';
 import { PROFILE_FUNCTIONS } from './profiles.js';
 import { TASK_CAP_FUNCTIONS } from './task-cap.js';
+import { GRANT_FUNCTIONS } from './grants.js';
 import { ACCOUNT_FUNCTIONS } from './invites.js';
 import { SYSTEM_FUNCTIONS } from './system.js';
 import { TOPUP_FUNCTIONS } from './topups.js';
@@ -20,6 +21,7 @@ const NAMED_FUNCTIONS = [
   ...PROFILE_FUNCTIONS,
   ...BUDGET_FUNCTIONS,
   ...TASK_CAP_FUNCTIONS,
+  ...GRANT_FUNCTIONS,
   ...TOPUP_FUNCTIONS,
   ...AUDIT_VIEW_FUNCTIONS,
   ...ROUTE_FUNCTIONS,
@@ -97,8 +99,8 @@ export async function ensureAppRole(owner: Db, databaseUrl: string): Promise<voi
       trx,
     );
     await revokeProfileWrites(trx, who);
-    // Budgets are read by their owner but written only by admin_set_budget.
-    await sql`revoke update, delete on public.budgets from ${who}`.execute(trx);
+    // Budgets and tool grants are read by their owner, written only by admin_set_budget/_grant.
+    await sql`revoke update, delete on public.budgets, public.tool_grants from ${who}`.execute(trx);
     // Top-ups are read by their owner never written directly: only the named request functions write (no insert policy).
     await sql`revoke update, delete on public.budget_topups from ${who}`.execute(trx);
     // The migration books are the owner's alone to write, and a route's switch only admin_set_route's.
