@@ -1,4 +1,5 @@
 import { names, namedIn, references } from './tokens.js';
+import { asks } from './verbs.js';
 import { trusted, untrusted, wrapUntrusted, type SystemPrompt } from './untrusted.js';
 
 /** The action as the gate sees it. `actionType` is a plain string so this layer imports nothing. */
@@ -25,46 +26,6 @@ export type CoverageAsk = (request: {
 /** The action types whose target the words must always name: a recipient, a command. */
 const MUST_NAME = new Set(['send', 'execute']);
 
-/** Words that say what an action type does. A quote for one type never covers another. */
-const VERBS: Readonly<Record<string, readonly string[]>> = {
-  create: ['save', 'write', 'add', 'create', 'make', 'note', 'capture', 'record', 'store', 'log'],
-  overwrite: [
-    'save',
-    'write',
-    'update',
-    'change',
-    'edit',
-    'replace',
-    'overwrite',
-    'capture',
-    'note',
-    'store',
-    'add',
-  ],
-  delete: ['delete', 'remove', 'erase', 'trash', 'discard', 'clear', 'drop'],
-  send: [
-    'send',
-    'sent',
-    'email',
-    'mail',
-    'message',
-    'text',
-    'forward',
-    'reply',
-    'share',
-    'post',
-    'tell',
-  ],
-  execute: ['run', 'execute', 'launch', 'start', 'install', 'build', 'deploy', 'test'],
-};
-
-const forms = (verb: string): string[] => {
-  const stem = verb.endsWith('e') ? verb.slice(0, -1) : verb;
-  return [verb, `${verb}s`, `${verb}es`, `${verb}d`, `${verb}ed`, `${verb}ing`, `${stem}ing`];
-};
-
-const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-
 const no = (missing: Missing, reason: string): Coverage => ({ covered: false, missing, reason });
 
 function strings(value: unknown): string[] {
@@ -81,15 +42,16 @@ function unnamed(said: ReturnType<typeof namedIn>, action: ProposedAction): bool
 }
 
 /**
- * The checks that need no model, in order: the action type, the target where it must be named, and
+ * The checks that need no model, in order: the action type (not negated), the target where it must be named, and
  * any address, link, host or IP the arguments add. Targets and references are compared as whole
  * tokens, never as substrings. Returns a refusal, or undefined when the rest is for the model.
  */
 export function precheck(quote: string, action: ProposedAction): Coverage | undefined {
   if (action.actionType === 'read') return { covered: true };
-  const heard = new Set(words(quote));
-  const verbs = VERBS[action.actionType] ?? [];
-  if (!verbs.flatMap(forms).some((form) => heard.has(form))) {
+  const asked = asks(quote, action.actionType);
+  if (asked === 'negated')
+    return no('action-type', `Your words say not to ${action.actionType} it.`);
+  if (asked === 'not-asked') {
     return no('action-type', `Your words did not ask to ${action.actionType} anything.`);
   }
   const said = namedIn(quote);
@@ -162,9 +124,11 @@ export async function judgeCoverage(
     instructions: INSTRUCTIONS,
     evidence: evidenceFor(quote, action),
   }).catch(() => undefined);
-  // A quote the model claims that is not in the words it was given means it was steered: refuse.
+  // A quote the model claims that is not in the words it was given means it was steered: refuse. So
+  // does an empty one: the prompt asks for the span when covered.
   const claimed = answer?.quote ?? '';
-  if (answer?.covered === true && quote.includes(claimed)) return { covered: true };
+  if (answer?.covered === true && claimed.trim() !== '' && quote.includes(claimed))
+    return { covered: true };
   const reason = reasonOf(answer);
   return no(answer?.covered === true ? 'unclear' : missingOf(reason), reason);
 }

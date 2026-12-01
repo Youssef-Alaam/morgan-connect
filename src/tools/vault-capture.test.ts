@@ -1,5 +1,11 @@
 import { expect, it, vi } from 'vitest';
-import { wrapUntrusted } from '../safety/index.js';
+import {
+  judgeCoverage,
+  precheck,
+  wrapUntrusted,
+  type CoverageAsk,
+  type ProposedAction,
+} from '../safety/index.js';
 import { createVaultCaptureTool } from './vault-capture.js';
 import { VaultError, type Vault } from './vault.js';
 
@@ -13,7 +19,7 @@ const fakeVault = (): Vault => ({
 it('is a gated, state-changing tool', () => {
   expect(createVaultCaptureTool(fakeVault())).toMatchObject({
     name: 'vault.capture',
-    actionType: 'overwrite',
+    actionType: 'create',
     changesState: true,
   });
 });
@@ -52,4 +58,21 @@ it('refuses text over the limit', async () => {
   await expect(
     createVaultCaptureTool(vault).run({ path: PATH, text: 'x'.repeat(2001) }),
   ).rejects.toThrow('too long');
+});
+
+it('passes the trust check for a note the person asked to save', async () => {
+  const tool = createVaultCaptureTool(fakeVault());
+  const args = { path: PATH, text: 'Meeting at 3' };
+  const action: ProposedAction = {
+    actionType: tool.actionType,
+    target: tool.target?.(args),
+    mustNameTarget: tool.mustNameTarget,
+    args,
+  };
+  const said = 'save a note about the meeting';
+  const model = vi.fn<CoverageAsk>(() =>
+    Promise.resolve({ covered: true, quote: 'save a note', reason: 'Covered.' }),
+  );
+  expect(precheck(said, action)).toBeUndefined();
+  expect(await judgeCoverage(said, action, model)).toEqual({ covered: true });
 });
