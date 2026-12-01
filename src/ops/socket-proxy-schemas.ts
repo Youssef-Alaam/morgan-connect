@@ -23,6 +23,9 @@ const Mount = z.strictObject({
 
 const HostConfig = z.strictObject({
   ReadonlyRootfs: z.literal(true),
+  /** Every capability dropped and no privilege gain (setuid binaries) inside the container. */
+  CapDrop: z.tuple([z.literal('ALL')]),
+  SecurityOpt: z.tuple([z.literal('no-new-privileges:true')]),
   Memory: Limit,
   NanoCpus: Limit,
   PidsLimit: Limit,

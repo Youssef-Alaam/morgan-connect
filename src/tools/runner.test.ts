@@ -48,6 +48,8 @@ describe('the Docker runner', () => {
       Labels: { 'morgan.owner': 'u1' },
       HostConfig: {
         ReadonlyRootfs: true,
+        CapDrop: ['ALL'],
+        SecurityOpt: ['no-new-privileges:true'],
         Memory: 1e8,
         NanoCpus: 5e8,
         PidsLimit: 16,
@@ -60,8 +62,14 @@ describe('the Docker runner', () => {
     await runner.create({ ownerId: 'u1', image: 'img' });
     expect(seen[0]?.body).toMatchObject({
       User: DEFAULT_LIMITS.user,
-      HostConfig: { Memory: DEFAULT_LIMITS.memoryBytes, PidsLimit: DEFAULT_LIMITS.pidsLimit },
+      HostConfig: {
+        CapDrop: ['ALL'],
+        SecurityOpt: ['no-new-privileges:true'],
+        Memory: DEFAULT_LIMITS.memoryBytes,
+        PidsLimit: DEFAULT_LIMITS.pidsLimit,
+      },
     });
+    expect(seen[0]?.body).not.toHaveProperty('Env');
     await runner.start('a/../b');
     expect(seen[1]?.url).toBe('http://proxy:2375/containers/a%2F..%2Fb/start');
   });
@@ -79,6 +87,11 @@ describe('the Docker runner', () => {
       'POST /containers/c/stop',
       'DELETE /containers/c?force=1',
     ]);
+  });
+  it('asks for no network when the spec says so', async () => {
+    const { runner, seen } = engine(() => json({ Id: 'abc' }, 201));
+    await runner.create({ ownerId: 'u1', image: 'img', network: 'none' });
+    expect(seen[0]?.body).toMatchObject({ HostConfig: { NetworkMode: 'none' } });
   });
   it('lists one person containers by label and reads their state', async () => {
     const { runner, seen } = engine(() =>
