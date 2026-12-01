@@ -89,6 +89,7 @@ export {
 export { planCompaction, saveSummary, type CompactionPlan } from './compaction.js';
 export { conversationFor, endConversation } from './conversations.js';
 export { appendAudit, type AuditEntry } from './audit.js';
+export { GRANT_FUNCTIONS, grantsOf, setGrant } from './grants.js';
 export { DEFAULT_TASK_CAP, TASK_CAP_FUNCTIONS, setTaskCap, taskCapOf } from './task-cap.js';
 export {
   BUDGET_FUNCTIONS,

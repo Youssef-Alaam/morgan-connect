@@ -1,4 +1,4 @@
-import { ownerOf, type Db } from '../data/index.js';
+import { grantsOf, ownerOf, type Db } from '../data/index.js';
 import type { Logger } from '../ops/index.js';
 import type { EngineTool, EngineToolOutput } from '../providers/index.js';
 import { untrusted, wrapUntrusted } from '../safety/index.js';
@@ -92,11 +92,12 @@ function checkTools(tools: readonly ToolDefinition[]): void {
   }
 }
 
-/** The person's profile on this chat decides; a chat nobody linked gets `off`. */
+/** The person's profile on this chat decides; a chat nobody linked, or a missing grant, gets `off`. */
 async function decisionFor(db: Db, caller: Caller, tool: ToolDefinition): Promise<Mode> {
   try {
     const owner = await ownerOf(db, caller);
     if (owner === undefined) return 'off';
+    if (tool.grant !== undefined && !(await grantsOf(db, owner)).includes(tool.grant)) return 'off';
     const { modes } = await profileFor(db, owner, caller);
     return decide(modes, tool.actionType);
   } catch {

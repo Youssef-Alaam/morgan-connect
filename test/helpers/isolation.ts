@@ -157,11 +157,13 @@ export const COVERED: readonly string[] = [
   'profile_assignments',
   'budgets',
   'budget_topups',
+  'tool_grants',
 ];
 
 /** Grants the app role is deliberately without (src/data/roles.ts); everything else is granted. */
 const READ_ONLY: readonly string[] = [
   'audit_log',
+  'tool_grants',
   'profile_assignments',
   'budgets',
   'budget_topups',

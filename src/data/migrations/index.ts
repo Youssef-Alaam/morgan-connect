@@ -43,6 +43,7 @@ import { up as providersState } from './0042-providers-state.js';
 import { up as profilePresetCheck } from './0043-profile-preset-check.js';
 import { up as usagePurpose } from './0044-usage-purpose.js';
 import { up as usageSummaryAnswers } from './0045-usage-summary-answers.js';
+import { up as toolGrants } from './0046-tool-grants.js';
 
 /** Applied in key order. Add new migrations here with the next number. */
 export const migrations: Record<string, Migration> = {
@@ -90,4 +91,5 @@ export const migrations: Record<string, Migration> = {
   '0043-profile-preset-check': { up: profilePresetCheck },
   '0044-usage-purpose': { up: usagePurpose },
   '0045-usage-summary-answers': { up: usageSummaryAnswers },
+  '0046-tool-grants': { up: toolGrants },
 };

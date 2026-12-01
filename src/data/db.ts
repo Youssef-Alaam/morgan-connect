@@ -7,6 +7,12 @@ export type TurnStatus = 'queued' | 'sending' | 'done' | 'failed';
 
 export interface Database {
   schema_info: { key: string; value: string };
+  tool_grants: {
+    user_id: string;
+    workspace_id: string;
+    grant_name: string;
+    created_at: Generated<Date>;
+  };
   turns: {
     id: Generated<string>;
     user_id: string;
